@@ -1,1 +1,1862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BotForge Studio — Custom Discord Bots Platform</title>
+  <style>
+    :root {
+      --bg: #0c0f16;
+      --surface: #141824;
+      --surface-2: #1c2233;
+      --surface-3: #242b40;
+      --border: #2c354f;
+      --border-strong: #3b4769;
+      --text: #f3f6fc;
+      --text-soft: #cbd5e1;
+      --muted: #8b9bb4;
+      --primary: #5865f2;
+      --primary-hover: #4752c4;
+      --primary-soft: rgba(88, 101, 242, 0.14);
+      --success: #22c55e;
+      --success-soft: rgba(34, 197, 94, 0.14);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.15);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.15);
+      --cyan: #06b6d4;
+      --cyan-soft: rgba(6, 182, 212, 0.14);
+      --vip: #a855f7;
+      --vip-soft: rgba(168, 85, 247, 0.16);
+      --owner: #f43f5e;
+      --owner-soft: rgba(244, 63, 94, 0.18);
+      --dev: #10b981;
+      --dev-soft: rgba(16, 185, 129, 0.15);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
 
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 8%, rgba(88, 101, 242, 0.16), transparent 42%),
+        radial-gradient(circle at 88% 18%, rgba(244, 63, 94, 0.11), transparent 38%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .app-shell {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 20px 18px 80px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 12px;
+      z-index: 40;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 20px;
+      background: rgba(20, 24, 36, 0.9);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--owner));
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 1.05rem;
+      color: #fff;
+    }
+
+    .brand-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+    }
+
+    .brand-title span {
+      color: #818cf8;
+    }
+
+    .brand-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-soft);
+    }
+
+    .nav-link:hover {
+      background: var(--surface-2);
+      color: #fff;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.82rem;
+      border-radius: 8px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-3);
+      border-color: var(--border-strong);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #04240f;
+    }
+
+    .btn-warning {
+      background: var(--warning);
+      color: #141106;
+    }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-soft);
+    }
+
+    .pill.free {
+      background: var(--success-soft);
+      border-color: rgba(34, 197, 94, 0.4);
+      color: #86efac;
+    }
+
+    .pill.host {
+      background: var(--primary-soft);
+      border-color: rgba(88, 101, 242, 0.45);
+      color: #c7d2fe;
+    }
+
+    .pill.cyan {
+      background: var(--cyan-soft);
+      border-color: rgba(6, 182, 212, 0.4);
+      color: #a5f3fc;
+    }
+
+    .pill.warn {
+      background: var(--warning-soft);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+
+    .rank-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      border: 1px solid var(--border);
+      background: var(--surface-3);
+      color: #e2e8f0;
+    }
+
+    .rank-badge.rank-starter { background: rgba(148, 163, 184, 0.16); border-color: rgba(148, 163, 184, 0.4); color: #cbd5e1; }
+    .rank-badge.rank-builder { background: var(--cyan-soft); border-color: rgba(6, 182, 212, 0.45); color: #67e8f9; }
+    .rank-badge.rank-pro { background: var(--primary-soft); border-color: rgba(88, 101, 242, 0.55); color: #a5b4fc; }
+    .rank-badge.rank-vip { background: var(--vip-soft); border-color: rgba(168, 85, 247, 0.55); color: #e9d5ff; }
+    .rank-badge.rank-support { background: rgba(14, 165, 233, 0.16); border-color: rgba(14, 165, 233, 0.45); color: #7dd3fc; }
+    .rank-badge.rank-junior-dev { background: var(--dev-soft); border-color: rgba(16, 185, 129, 0.45); color: #6ee7b7; }
+    .rank-badge.rank-senior-dev { background: rgba(20, 184, 166, 0.18); border-color: rgba(20, 184, 166, 0.5); color: #5eead4; }
+    .rank-badge.rank-lead-dev { background: rgba(99, 102, 241, 0.22); border-color: rgba(129, 140, 248, 0.6); color: #c7d2fe; }
+    .rank-badge.rank-admin { background: var(--warning-soft); border-color: rgba(245, 158, 11, 0.55); color: #fde68a; }
+    .rank-badge.rank-ownership { background: var(--owner-soft); border-color: rgba(244, 63, 94, 0.65); color: #fda4af; }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 20px;
+      background: linear-gradient(135deg, rgba(88, 101, 242, 0.18), rgba(20, 24, 36, 0.96) 65%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+
+    .hero h1 {
+      font-size: 2.05rem;
+      line-height: 1.2;
+      margin-bottom: 12px;
+    }
+
+    .hero p {
+      color: var(--text-soft);
+      margin-bottom: 18px;
+    }
+
+    .hero-highlight-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .price-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .price-num {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .price-num.free-txt {
+      color: #86efac;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      margin-bottom: 22px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 {
+      font-size: 1.25rem;
+    }
+
+    .card-desc {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-bottom: 16px;
+    }
+
+    .ranks-grid, .presets-grid, .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+      gap: 12px;
+    }
+
+    .rank-card, .preset-card, .step-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .rank-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .rank-req {
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .rank-perk, .preset-text {
+      font-size: 0.85rem;
+      color: var(--text-soft);
+    }
+
+    .step-num {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #a5b4fc;
+      background: var(--primary-soft);
+      border: 1px solid rgba(88, 101, 242, 0.35);
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      padding: 8px 15px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-soft);
+      margin-bottom: 6px;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.94rem;
+    }
+
+    textarea {
+      min-height: 92px;
+      resize: vertical;
+    }
+
+    .discord-coming-soon {
+      width: 100%;
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px dashed #475569;
+      background: rgba(88, 101, 242, 0.08);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: not-allowed;
+    }
+
+    .user-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .price-callout {
+      padding: 13px 16px;
+      border-radius: var(--radius-md);
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      margin-bottom: 16px;
+      font-weight: 700;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card, .admin-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .stat-val {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .stat-lbl {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .admin-subgrid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .users-table-wrap {
+      overflow-x: auto;
+      margin-top: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .filter-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 0.83rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .filter-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .tickets-stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    .ticket-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+    }
+
+    .ticket-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .ticket-meta {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .status-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      background: var(--warning-soft);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .status-badge.progress {
+      background: var(--primary-soft);
+      color: #c7d2fe;
+      border-color: rgba(88, 101, 242, 0.45);
+    }
+
+    .status-badge.delivered {
+      background: var(--success-soft);
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.4);
+    }
+
+    .delivery-box {
+      margin: 10px 0 12px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      background: var(--success-soft);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      font-size: 0.88rem;
+      word-break: break-all;
+    }
+
+    .chat-thread {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: grid;
+      gap: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+      margin-bottom: 12px;
+    }
+
+    .chat-msg {
+      padding: 9px 12px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border-left: 3px solid #64748b;
+      font-size: 0.9rem;
+    }
+
+    .chat-msg.from-admin {
+      border-left-color: var(--primary);
+      background: rgba(88, 101, 242, 0.13);
+    }
+
+    .chat-msg-head {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .quick-replies {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .quick-chip {
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: var(--surface-3);
+      color: var(--text-soft);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .admin-ticket-box {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border-strong);
+    }
+
+    .faq-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    details.faq-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 16px;
+    }
+
+    details.faq-item summary {
+      font-weight: 700;
+      cursor: pointer;
+      list-style: none;
+    }
+
+    details.faq-item p {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .feedback {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 430px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-top: 32px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 820px) {
+      .hero {
+        grid-template-columns: 1fr;
+      }
+      .hero h1 {
+        font-size: 1.65rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-logo">BF</div>
+        <div>
+          <div class="brand-title">Bot<span>Forge</span> Studio</div>
+          <div class="brand-sub">Custom Discord Bots • Ranks & Managed Hosting</div>
+        </div>
+      </div>
+
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a class="nav-link" href="#ranksSection">Ranks</a>
+        <a class="nav-link" href="#presetsSection">Bot Presets</a>
+        <a class="nav-link" href="#howItWorksSection">How It Works</a>
+        <a class="nav-link" href="#portalAnchor">Tickets</a>
+        <a class="nav-link" href="#faqSection">FAQ</a>
+      </nav>
+
+      <div class="header-actions">
+        <span id="adminIndicator" class="pill warn hidden">Admin / Owner Mode Active</span>
+        <button id="adminBtn" class="btn btn-warning btn-sm" type="button">Admin Login</button>
+        <button id="logoutBtn" class="btn btn-secondary btn-sm hidden" type="button">Log Out</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div>
+        <div class="pill-row" style="margin-bottom: 14px;">
+          <span class="pill free">1st Bot Free ($0.00)</span>
+          <span class="pill cyan">Extra Bots: $1.00</span>
+          <span class="pill host">We Host Everything For You</span>
+          <span class="rank-badge rank-ownership">10 Ranks + Ownership</span>
+        </div>
+        <h1>World-Class Custom Discord Bots. Zero Hosting Stress.</h1>
+        <p>
+          Tell us what you need for your Discord community. Your <strong>first bot is 100% free ($0.00)</strong>,
+          every extra bot after that is just <strong>$1.00</strong>, <strong>we handle the hosting</strong>, and accounts
+          carry dedicated <strong>client & staff ranks</strong>.
+        </p>
+        <div class="pill-row">
+          <a href="#portalAnchor" class="btn btn-primary">Open a Ticket Now</a>
+          <a href="#ranksSection" class="btn btn-secondary">Explore All Ranks</a>
+        </div>
+      </div>
+
+      <div class="hero-highlight-card">
+        <div>
+          <div style="font-size: 0.8rem; font-weight: 800; color: var(--muted); text-transform: uppercase; margin-bottom: 10px;">
+            Simple Transparent Pricing
+          </div>
+
+          <div class="price-row" style="margin-bottom: 10px;">
+            <div>
+              <div style="font-weight: 700;">First Custom Bot</div>
+              <div style="font-size: 0.8rem; color: var(--muted);">1 per account • Hosted by us</div>
+            </div>
+            <div class="price-num free-txt">$0.00</div>
+          </div>
+
+          <div class="price-row">
+            <div>
+              <div style="font-weight: 700;">Additional Bots</div>
+              <div style="font-size: 0.8rem; color: var(--muted);">Per extra bot • Hosted by us</div>
+            </div>
+            <div class="price-num">$1.00</div>
+          </div>
+        </div>
+
+        <div style="font-size: 0.82rem; color: var(--muted); padding-top: 8px; border-top: 1px solid var(--border);">
+          Includes custom commands, rank badges, live ticket chat, and managed hosting.
+        </div>
+      </div>
+    </section>
+
+    <section id="ranksSection" class="card">
+      <div class="card-header">
+        <h2>Platform Ranks (Clients & Staff)</h2>
+        <span class="rank-badge rank-lead-dev">Email Rank Assignment</span>
+      </div>
+      <p class="card-desc">
+        Clients progress automatically or receive VIP/Partner ranks, while team members can be ranked by email across
+        <strong>Support</strong>, <strong>Junior Developer</strong>, <strong>Senior Dev</strong>, <strong>Lead Dev</strong>,
+        <strong>Admin</strong>, and <strong>Ownership</strong>.
+      </p>
+
+      <div class="ranks-grid">
+        <div class="rank-card">
+          <div class="rank-card-top"><span class="rank-badge rank-starter">Starter</span><span class="rank-req">0 Bots</span></div>
+          <p class="rank-perk">New member account ready to claim a free ($0.00) first bot with hosting included.</p>
+        </div>
+        <div class="rank-card">
+          <div class="rank-card-top"><span class="rank-badge rank-builder">Builder</span><span class="rank-req">1–2 Bots</span></div>
+          <p class="rank-perk">Active server owner with hosted bots; extra bots cost $1.00 each.</p>
+        </div>
+        <div class="rank-card">
+          <div class="rank-card-top"><span class="rank-badge rank-pro">Pro Community</span><span class="rank-req">3+ Bots</span></div>
+          <p class="rank-perk">Multi-bot community builder with active hosted bots and $1.00 extra bots.</p>
+        </div>
+        <div class="rank-card">
+          <div class="rank-card-top"><span class="rank-badge rank-vip">VIP Partner</span><span class="rank-req">By Email</span></div>
+          <p class="rank-perk">Special partner rank for featured servers and trusted collaborators.</p>
+        </div>
+        <div class="rank-card">
+          <div class="rank-card-top"><span class="rank-badge rank-support">Support</span><span class="rank-req">Staff</span></div>
+          <p class="rank-perk">Assists users in tickets, gathers requirements, and guides server owners.</p>
+        </div>
+        <div class="rank-card">
+          <div class="rank-card-top"><span class="rank-badge rank-junior-dev">Junior Developer</span><span class="rank-req">Dev</span></div>
+          <p class="rank-perk">Builds custom Discord bot features, slash commands, and standard modules.</p>
+        </div>
+        <div class="rank-card">
+          <div class="rank-card-top"><span class="rank-badge rank-senior-dev">Senior Dev</span><span class="rank-req">Dev</span></div>
+          <p class="rank-perk">Handles complex bot logic, debugging, stability, and hosting optimization.</p>
+        </div>
+        <div class="rank-card">
+          <div class="rank-card-top"><span class="rank-badge rank-lead-dev">Lead Dev</span><span class="rank-req">Dev Lead</span></div>
+          <p class="rank-perk">Leads bot architecture, code standards, and technical delivery.</p>
+        </div>
+        <div class="rank-card">
+          <div class="rank-card-top"><span class="rank-badge rank-admin">Admin</span><span class="rank-req">Management</span></div>
+          <p class="rank-perk">Manages tickets, user ranks, hosting status, and platform operations.</p>
+        </div>
+        <div class="rank-card">
+          <div class="rank-card-top"><span class="rank-badge rank-ownership">Ownership</span><span class="rank-req">Owner</span></div>
+          <p class="rank-perk">Full platform ownership and final authority over BotForge Studio.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="presetsSection" class="card">
+      <div class="card-header">
+        <h2>Popular Bot Concepts</h2>
+        <span class="pill cyan">Click to Fill Ticket Form</span>
+      </div>
+      <p class="card-desc">Pick a preset below to pre-fill your ticket description once logged in.</p>
+      <div class="presets-grid">
+        <div class="preset-card">
+          <div>
+            <div class="preset-title">Moderation & Auto-Guard</div>
+            <p class="preset-text">Kick, ban, timeout, warn logs, anti-spam protection, and clean moderation embeds.</p>
+          </div>
+          <button class="btn btn-secondary btn-sm" type="button" onclick="applyPreset('Moderation & Utility', 'I need a moderation bot with /ban, /kick, /timeout, /warn, mod-logs channel, and basic anti-spam checks.')">Use Preset</button>
+        </div>
+        <div class="preset-card">
+          <div>
+            <div class="preset-title">Welcome & Ticket Desk</div>
+            <p class="preset-text">Custom join cards/messages, auto-role assignment, and a clean support ticket workflow.</p>
+          </div>
+          <button class="btn btn-secondary btn-sm" type="button" onclick="applyPreset('Welcome & Ticket System', 'I want a welcome bot that assigns a default role on join, sends a welcome embed, and handles support tickets.')">Use Preset</button>
+        </div>
+        <div class="preset-card">
+          <div>
+            <div class="preset-title">Economy & Daily Rewards</div>
+            <p class="preset-text">Virtual wallet, bank balance, daily claim command, shop items, and leaderboards.</p>
+          </div>
+          <button class="btn btn-secondary btn-sm" type="button" onclick="applyPreset('Economy / Leveling', 'Looking for a fun economy bot with /balance, /daily, /work, /shop, and a top members leaderboard.')">Use Preset</button>
+        </div>
+        <div class="preset-card">
+          <div>
+            <div class="preset-title">Custom Community Bot</div>
+            <p class="preset-text">Tailored slash commands, announcements, giveaways, reaction/role menus, and custom tools.</p>
+          </div>
+          <button class="btn btn-secondary btn-sm" type="button" onclick="applyPreset('Custom Bot', 'I want a custom Discord bot with slash commands, giveaway/announcement tools, and custom features for my server.')">Use Preset</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="howItWorksSection" class="card">
+      <h2>How BotForge Studio Works</h2>
+      <div class="steps-grid">
+        <div class="step-box">
+          <div class="step-num">STEP 1</div>
+          <div style="font-weight: 700; margin-bottom: 4px;">Create Account & Log In</div>
+          <p style="font-size: 0.86rem; color: var(--muted);">Sign up with your email in seconds. Discord login is coming soon.</p>
+        </div>
+        <div class="step-box">
+          <div class="step-num">STEP 2</div>
+          <div style="font-weight: 700; margin-bottom: 4px;">Open a Ticket ($0 First Bot)</div>
+          <p style="font-size: 0.86rem; color: var(--muted);">Describe your bot. Your first bot is $0.00; extra bots are $1.00.</p>
+        </div>
+        <div class="step-box">
+          <div class="step-num">STEP 3</div>
+          <div style="font-weight: 700; margin-bottom: 4px;">We Build, Host & Rank</div>
+          <p style="font-size: 0.86rem; color: var(--muted);">We host your bot for you and assign or upgrade account ranks.</p>
+        </div>
+        <div class="step-box">
+          <div class="step-num">STEP 4</div>
+          <div style="font-weight: 700; margin-bottom: 4px;">Invite & Go Live</div>
+          <p style="font-size: 0.86rem; color: var(--muted);">Receive your invite link and updates directly inside your ticket chat.</p>
+        </div>
+      </div>
+    </section>
+
+    <div id="portalAnchor"></div>
+
+    <section id="authSection" class="card">
+      <div class="card-header">
+        <h2>Account Login or Sign Up</h2>
+        <span class="pill free">1st Bot Free ($0.00)</span>
+      </div>
+      <p class="card-desc">Sign in or create an account with your email address to access tickets, ranks, and chat.</p>
+
+      <div class="tabs">
+        <button id="loginTabBtn" class="tab-btn active" type="button">Log In</button>
+        <button id="registerTabBtn" class="tab-btn" type="button">Create Account</button>
+      </div>
+
+      <form id="authForm">
+        <div id="registerFields" class="hidden">
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="regName">Display Name</label>
+              <input id="regName" type="text" placeholder="e.g. Liam" />
+            </div>
+            <div class="form-group">
+              <label for="regDiscord">Discord Username (Optional)</label>
+              <input id="regDiscord" type="text" placeholder="e.g. liam_dev" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="authEmail">Email Address</label>
+          <input id="authEmail" type="email" required placeholder="you@example.com" />
+        </div>
+
+        <div class="form-group">
+          <label for="authPassword">Password</label>
+          <input id="authPassword" type="password" required placeholder="••••••••" />
+        </div>
+
+        <button id="authSubmitBtn" class="btn btn-primary" type="submit" style="width: 100%;">Log In</button>
+      </form>
+
+      <button class="discord-coming-soon" type="button" disabled>Discord Login — Coming Soon</button>
+      <div id="authFeedback" class="feedback"></div>
+    </section>
+
+    <section id="adminSection" class="card hidden">
+      <div class="card-header">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <h2 style="margin: 0;">Admin & Ownership Control Panel</h2>
+          <span id="panelAuthorityBadge" class="rank-badge rank-ownership">Ownership</span>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button id="exportDataBtn" class="btn btn-secondary btn-sm" type="button">Export JSON Backup</button>
+          <button id="clearAllDataBtn" class="btn btn-danger btn-sm" type="button">Reset All Data</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card"><div id="statTotalTickets" class="stat-val">0</div><div class="stat-lbl">Total Tickets</div></div>
+        <div class="stat-card"><div id="statOpenTickets" class="stat-val">0</div><div class="stat-lbl">Open</div></div>
+        <div class="stat-card"><div id="statProgressTickets" class="stat-val">0</div><div class="stat-lbl">In Progress</div></div>
+        <div class="stat-card"><div id="statDeliveredTickets" class="stat-val">0</div><div class="stat-lbl">Delivered & Hosted</div></div>
+        <div class="stat-card"><div id="statTotalUsers" class="stat-val">0</div><div class="stat-lbl">Registered Users</div></div>
+      </div>
+
+      <div class="admin-subgrid">
+        <div class="admin-box">
+          <div style="font-weight: 700; margin-bottom: 8px;">Assign Rank & Free Bot by Email</div>
+          <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 10px;">
+            Enter any user's <strong>email address</strong> to assign a rank and manage free-bot eligibility.
+          </p>
+          <div class="form-grid-2" style="margin-bottom: 8px;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <input id="adminTargetEmail" type="email" placeholder="user@example.com" />
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <select id="adminRankSelect">
+                <option value="AUTO">Auto Rank (By Bot Count)</option>
+                <option value="Starter">Starter</option>
+                <option value="Builder">Builder</option>
+                <option value="Pro Community">Pro Community</option>
+                <option value="VIP Partner">VIP Partner</option>
+                <option value="Support">Support</option>
+                <option value="Junior Developer">Junior Developer</option>
+                <option value="Senior Dev">Senior Dev</option>
+                <option value="Lead Dev">Lead Dev</option>
+                <option value="Admin">Admin</option>
+                <option value="Ownership">Ownership</option>
+              </select>
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button id="applyRankBtn" class="btn btn-primary btn-sm" type="button">Save Rank by Email</button>
+            <button id="grantFreeBtn" class="btn btn-success btn-sm" type="button">Set Free Bot Available</button>
+            <button id="markFreeUsedBtn" class="btn btn-secondary btn-sm" type="button">Mark Free Bot Used</button>
+          </div>
+          <div id="adminActionFeedback" class="feedback"></div>
+        </div>
+
+        <div class="admin-box">
+          <div style="font-weight: 700; margin-bottom: 8px;">Managed Hosting & Delivery</div>
+          <p style="font-size: 0.84rem; color: var(--muted); line-height: 1.55;">
+            All bots ordered on BotForge Studio are hosted by our team. Set a ticket to <strong>Delivered</strong> and paste the bot invite URL once live.
+          </p>
+        </div>
+      </div>
+
+      <div class="users-table-wrap">
+        <div style="font-weight: 700; margin-bottom: 6px;">Registered Accounts & Ranks</div>
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Rank</th>
+              <th>Discord</th>
+              <th>Bots</th>
+              <th>Free Bot Used</th>
+            </tr>
+          </thead>
+          <tbody id="adminUsersTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="portalSection" class="hidden">
+      <div id="userTicketCreatorCard" class="card">
+        <div class="user-banner">
+          <div>
+            <div style="font-size: 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+              <span>Signed in as <strong id="userDisplayName"></strong> (<span id="userDisplayEmail" style="color: var(--muted);"></span>)</span>
+              <span id="userRankBadge" class="rank-badge rank-starter">Starter</span>
+            </div>
+            <div style="font-size: 0.84rem; color: var(--muted); margin-top: 4px;">
+              Discord: <strong id="userDisplayDiscord">Not set</strong> •
+              Bots ordered: <strong id="userDisplayBotCount">0</strong> •
+              Free bot used: <strong id="userDisplayFreeUsed">No</strong> •
+              Hosting: <strong style="color: #c7d2fe;">Managed by Us</strong>
+            </div>
+          </div>
+          <button id="toggleProfileEditBtn" class="btn btn-secondary btn-sm" type="button">Edit Profile</button>
+        </div>
+
+        <form id="profileForm" class="hidden" style="background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 18px;">
+          <div style="font-weight: 700; margin-bottom: 10px;">Update Profile Details</div>
+          <div class="form-grid-2">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="profileNameInput">Display Name</label>
+              <input id="profileNameInput" type="text" required />
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="profileDiscordInput">Discord Username</label>
+              <input id="profileDiscordInput" type="text" placeholder="e.g. username" />
+            </div>
+          </div>
+          <div style="margin-top: 10px; display: flex; gap: 8px;">
+            <button class="btn btn-primary btn-sm" type="submit">Save Profile</button>
+            <button id="cancelProfileBtn" class="btn btn-secondary btn-sm" type="button">Cancel</button>
+          </div>
+          <div id="profileFeedback" class="feedback"></div>
+        </form>
+
+        <h2>Open a New Bot Ticket</h2>
+        <div class="price-callout">
+          <span id="ticketPriceLabel">Current Ticket Price: $0.00 (First Bot Free)</span>
+          <span class="pill host">Hosting Included — No Server Needed</span>
+        </div>
+
+        <form id="createTicketForm">
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="ticketBotType">Bot Category</label>
+              <select id="ticketBotType">
+                <option value="Moderation & Utility">Moderation & Utility</option>
+                <option value="Welcome & Ticket System">Welcome & Ticket System</option>
+                <option value="Economy / Leveling">Economy / Leveling</option>
+                <option value="Custom Bot">Custom Bot</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="ticketPriority">Priority</label>
+              <select id="ticketPriority">
+                <option value="Normal">Normal</option>
+                <option value="High">High</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="ticketServerName">Target Discord Server Name (Optional)</label>
+            <input id="ticketServerName" type="text" placeholder="e.g. Apex Gaming Community" />
+          </div>
+
+          <div class="form-group">
+            <label for="ticketDescription">Bot Features & Commands Needed</label>
+            <textarea id="ticketDescription" required placeholder="Describe what your bot should do. We handle hosting for you!"></textarea>
+          </div>
+
+          <button class="btn btn-primary" type="submit">Submit Bot Ticket</button>
+        </form>
+        <div id="createTicketFeedback" class="feedback"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 id="ticketsSectionTitle">Your Tickets</h2>
+          <span class="pill cyan">Live Ticket Chat</span>
+        </div>
+
+        <div class="toolbar">
+          <div class="filter-row">
+            <button class="filter-btn active" data-status-filter="All" type="button">All</button>
+            <button class="filter-btn" data-status-filter="Open" type="button">Open</button>
+            <button class="filter-btn" data-status-filter="In Progress" type="button">In Progress</button>
+            <button class="filter-btn" data-status-filter="Delivered" type="button">Delivered</button>
+          </div>
+          <input id="ticketSearchInput" type="search" placeholder="Search ID, email, rank, category, or server..." style="max-width: 310px;" />
+        </div>
+
+        <div id="ticketsContainer" class="tickets-stack"></div>
+      </div>
+    </section>
+
+    <section id="faqSection" class="card">
+      <h2>Frequently Asked Questions</h2>
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>Is my first bot really $0.00?</summary>
+          <p>Yes! Every registered account gets their first custom bot for $0.00. Additional bots cost $1.00 each.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Do I have to host the bot myself?</summary>
+          <p>No. We handle hosting for you so you don't have to worry about server setup or maintenance.</p>
+        </details>
+        <details class="faq-item">
+          <summary>What ranks exist on BotForge Studio?</summary>
+          <p>Starter, Builder, Pro Community, VIP Partner, Support, Junior Developer, Senior Dev, Lead Dev, Admin, and Ownership.</p>
+        </details>
+        <details class="faq-item">
+          <summary>When will Discord Login be available?</summary>
+          <p>Email login is active now, and Discord Login is marked as Coming Soon for a future update.</p>
+        </details>
+      </div>
+    </section>
+
+    <footer>
+      BotForge Studio • Custom Discord Bots • Ranks & 1st Bot Free, $1.00 Extra • Hosting Managed by Us
+    </footer>
+  </div>
+
+  <div id="adminModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card">
+      <h2 style="margin-bottom: 8px;">Admin / Owner Authentication</h2>
+      <p style="color: var(--muted); font-size: 0.88rem; margin-bottom: 14px;">
+        Enter your admin password or Ownership password to unlock the control panel.
+      </p>
+      <form id="adminAuthForm">
+        <div class="form-group">
+          <label for="adminPassInput">Password</label>
+          <input id="adminPassInput" type="password" required placeholder="Enter admin or owner password" />
+        </div>
+        <div style="display: flex; gap: 8px; justify-content: flex-end;">
+          <button id="cancelAdminBtn" class="btn btn-secondary" type="button">Cancel</button>
+          <button class="btn btn-warning" type="submit">Unlock Panel</button>
+        </div>
+        <div id="adminModalFeedback" class="feedback" style="color: #fca5a5;"></div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const TOKEN_KEY = "botforge_session_token_v1";
+    const QUICK_REPLIES = [
+      "We received your ticket and started building your bot! Hosting is handled by us.",
+      "Your bot is now hosted and ready. Use the invite link above to add it to your server!",
+      "Could you share a bit more detail about the exact commands or roles you want?"
+    ];
+
+    const appState = {
+      authMode: "login",
+      statusFilter: "All",
+      searchTerm: "",
+      profileEditing: false,
+      user: null,
+      isAdmin: false,
+      isOwner: false,
+      tickets: [],
+      adminUsers: []
+    };
+
+    const el = (id) => document.getElementById(id);
+
+    function escapeText(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function getToken() {
+      return localStorage.getItem(TOKEN_KEY) || "";
+    }
+
+    function setToken(token) {
+      if (token) {
+        localStorage.setItem(TOKEN_KEY, token);
+      } else {
+        localStorage.removeItem(TOKEN_KEY);
+      }
+    }
+
+    async function apiRequest(url, options = {}) {
+      const headers = { ...(options.headers || {}) };
+      const token = getToken();
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+      if (options.body && !headers["Content-Type"]) {
+        headers["Content-Type"] = "application/json";
+      }
+
+      const res = await fetch(url, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || `Request failed (${res.status})`);
+      }
+      return data;
+    }
+
+    function getRankCssClass(rankName) {
+      const map = {
+        "Ownership": "rank-ownership",
+        "Admin": "rank-admin",
+        "Lead Dev": "rank-lead-dev",
+        "Senior Dev": "rank-senior-dev",
+        "Junior Developer": "rank-junior-dev",
+        "Support": "rank-support",
+        "VIP Partner": "rank-vip",
+        "Pro Community": "rank-pro",
+        "Builder": "rank-builder",
+        "Starter": "rank-starter"
+      };
+      return map[rankName] || "rank-starter";
+    }
+
+    function renderRankBadgeHtml(rankName) {
+      const safe = escapeText(rankName || "Starter");
+      return `<span class="rank-badge ${getRankCssClass(rankName)}">${safe}</span>`;
+    }
+
+    function applyPreset(category, description) {
+      const typeSelect = el("ticketBotType");
+      const descInput = el("ticketDescription");
+      if (typeSelect) {
+        const exists = Array.from(typeSelect.options).some((o) => o.value === category);
+        typeSelect.value = exists ? category : "Custom Bot";
+      }
+      if (descInput) {
+        descInput.value = description;
+      }
+      const target = appState.user ? el("userTicketCreatorCard") : el("authSection");
+      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function switchAuthTab(mode) {
+      appState.authMode = mode;
+      el("loginTabBtn").classList.toggle("active", mode === "login");
+      el("registerTabBtn").classList.toggle("active", mode === "register");
+      el("registerFields").classList.toggle("hidden", mode !== "register");
+      el("authSubmitBtn").textContent = mode === "login" ? "Log In" : "Create Account";
+      el("authFeedback").textContent = "";
+    }
+
+    el("loginTabBtn").addEventListener("click", () => switchAuthTab("login"));
+    el("registerTabBtn").addEventListener("click", () => switchAuthTab("register"));
+
+    el("authForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      el("authFeedback").textContent = "";
+
+      try {
+        if (appState.authMode === "register") {
+          const data = await apiRequest("/api/auth/register", {
+            method: "POST",
+            body: JSON.stringify({
+              name: el("regName").value.trim(),
+              discord: el("regDiscord").value.trim(),
+              email: el("authEmail").value.trim(),
+              password: el("authPassword").value
+            })
+          });
+          setToken(data.token);
+          el("authForm").reset();
+          await refreshAll();
+        } else {
+          const data = await apiRequest("/api/auth/login", {
+            method: "POST",
+            body: JSON.stringify({
+              email: el("authEmail").value.trim(),
+              password: el("authPassword").value
+            })
+          });
+          setToken(data.token);
+          el("authForm").reset();
+          await refreshAll();
+        }
+      } catch (err) {
+        el("authFeedback").style.color = "#fca5a5";
+        el("authFeedback").textContent = err.message;
+      }
+    });
+
+    el("logoutBtn").addEventListener("click", async () => {
+      try {
+        await apiRequest("/api/auth/logout", { method: "POST" });
+      } catch {}
+      setToken("");
+      appState.profileEditing = false;
+      await refreshAll();
+    });
+
+    el("toggleProfileEditBtn").addEventListener("click", () => {
+      if (!appState.user) return;
+      appState.profileEditing = !appState.profileEditing;
+      el("profileNameInput").value = appState.user.name || "";
+      el("profileDiscordInput").value = appState.user.discord || "";
+      el("profileFeedback").textContent = "";
+      el("profileForm").classList.toggle("hidden", !appState.profileEditing);
+    });
+
+    el("cancelProfileBtn").addEventListener("click", () => {
+      appState.profileEditing = false;
+      el("profileForm").classList.add("hidden");
+    });
+
+    el("profileForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await apiRequest("/api/profile", {
+          method: "PUT",
+          body: JSON.stringify({
+            name: el("profileNameInput").value.trim(),
+            discord: el("profileDiscordInput").value.trim()
+          })
+        });
+        appState.profileEditing = false;
+        el("profileForm").classList.add("hidden");
+        await refreshAll();
+      } catch (err) {
+        el("profileFeedback").style.color = "#fca5a5";
+        el("profileFeedback").textContent = err.message;
+      }
+    });
+
+    el("adminBtn").addEventListener("click", async () => {
+      if (appState.isAdmin) {
+        if (appState.isOwner) {
+          el("adminSection").scrollIntoView({ behavior: "smooth", block: "start" });
+          return;
+        }
+        try {
+          await apiRequest("/api/admin/logout", { method: "POST" });
+          await refreshAll();
+        } catch (err) {
+          alert(err.message);
+        }
+      } else {
+        el("adminPassInput").value = "";
+        el("adminModalFeedback").textContent = "";
+        el("adminModal").classList.add("open");
+        el("adminPassInput").focus();
+      }
+    });
+
+    el("cancelAdminBtn").addEventListener("click", () => {
+      el("adminModal").classList.remove("open");
+    });
+
+    el("adminAuthForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      el("adminModalFeedback").textContent = "";
+      try {
+        const data = await apiRequest("/api/admin/login", {
+          method: "POST",
+          body: JSON.stringify({ password: el("adminPassInput").value })
+        });
+        if (data.token) {
+          setToken(data.token);
+        }
+        el("adminModal").classList.remove("open");
+        await refreshAll();
+      } catch (err) {
+        el("adminModalFeedback").textContent = err.message;
+      }
+    });
+
+    el("applyRankBtn").addEventListener("click", async () => {
+      try {
+        const email = el("adminTargetEmail").value.trim();
+        const rank = el("adminRankSelect").value;
+        const data = await apiRequest("/api/admin/users/rank", {
+          method: "POST",
+          body: JSON.stringify({ email, rank })
+        });
+        el("adminActionFeedback").style.color = "#86efac";
+        el("adminActionFeedback").textContent = `Updated ${data.user.email} rank to ${data.user.rank}.`;
+        await refreshAll();
+      } catch (err) {
+        el("adminActionFeedback").style.color = "#fca5a5";
+        el("adminActionFeedback").textContent = err.message;
+      }
+    });
+
+    async function updateFreeBotEligibility(freeBotUsed) {
+      try {
+        const email = el("adminTargetEmail").value.trim();
+        const data = await apiRequest("/api/admin/users/free-bot", {
+          method: "POST",
+          body: JSON.stringify({ email, freeBotUsed })
+        });
+        el("adminActionFeedback").style.color = "#86efac";
+        el("adminActionFeedback").textContent = `Updated free-bot status for ${data.user.email}.`;
+        await refreshAll();
+      } catch (err) {
+        el("adminActionFeedback").style.color = "#fca5a5";
+        el("adminActionFeedback").textContent = err.message;
+      }
+    }
+
+    el("grantFreeBtn").addEventListener("click", () => updateFreeBotEligibility(false));
+    el("markFreeUsedBtn").addEventListener("click", () => updateFreeBotEligibility(true));
+
+    el("exportDataBtn").addEventListener("click", async () => {
+      try {
+        const backup = await apiRequest("/api/admin/backup");
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "botforge-studio-backup.json";
+        a.click();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    el("clearAllDataBtn").addEventListener("click", async () => {
+      if (!confirm("Reset all platform accounts and tickets (Owner account stays)?")) return;
+      try {
+        await apiRequest("/api/admin/reset-data", { method: "POST" });
+        el("adminActionFeedback").style.color = "#86efac";
+        el("adminActionFeedback").textContent = "Platform data reset completed.";
+        await refreshAll();
+      } catch (err) {
+        el("adminActionFeedback").style.color = "#fca5a5";
+        el("adminActionFeedback").textContent = err.message;
+      }
+    });
+
+    el("createTicketForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      el("createTicketFeedback").textContent = "";
+      try {
+        const data = await apiRequest("/api/tickets", {
+          method: "POST",
+          body: JSON.stringify({
+            botType: el("ticketBotType").value,
+            priority: el("ticketPriority").value,
+            serverName: el("ticketServerName").value.trim(),
+            description: el("ticketDescription").value.trim()
+          })
+        });
+        el("createTicketForm").reset();
+        el("createTicketFeedback").style.color = "#86efac";
+        el("createTicketFeedback").textContent = `Ticket ${data.ticket.id} created (${data.ticket.price} • Hosting included).`;
+        await refreshAll();
+      } catch (err) {
+        el("createTicketFeedback").style.color = "#fca5a5";
+        el("createTicketFeedback").textContent = err.message;
+      }
+    });
+
+    async function sendTicketChatMessage(ticketId) {
+      const input = document.getElementById("chat-input-" + ticketId);
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) return;
+
+      try {
+        await apiRequest(`/api/tickets/${encodeURIComponent(ticketId)}/messages`, {
+          method: "POST",
+          body: JSON.stringify({ text })
+        });
+        await refreshAll();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    function insertQuickReply(ticketId, text) {
+      const input = document.getElementById("chat-input-" + ticketId);
+      if (!input) return;
+      input.value = text;
+      input.focus();
+    }
+
+    async function saveTicketAdminMeta(ticketId) {
+      const statusEl = document.getElementById("admin-status-" + ticketId);
+      const inviteEl = document.getElementById("admin-invite-" + ticketId);
+      if (!statusEl || !inviteEl) return;
+
+      try {
+        await apiRequest(`/api/tickets/${encodeURIComponent(ticketId)}/manage`, {
+          method: "PATCH",
+          body: JSON.stringify({
+            status: statusEl.value,
+            inviteLink: inviteEl.value.trim()
+          })
+        });
+        await refreshAll();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function deleteTicket(ticketId) {
+      if (!confirm(`Delete ticket ${ticketId}?`)) return;
+      try {
+        await apiRequest(`/api/tickets/${encodeURIComponent(ticketId)}`, { method: "DELETE" });
+        await refreshAll();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    document.querySelectorAll(".filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        appState.statusFilter = btn.dataset.statusFilter;
+        document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderTickets();
+      });
+    });
+
+    el("ticketSearchInput").addEventListener("input", (e) => {
+      appState.searchTerm = e.target.value.trim().toLowerCase();
+      renderTickets();
+    });
+
+    function renderAdminPanel() {
+      const tickets = appState.tickets || [];
+      el("statTotalTickets").textContent = tickets.length;
+      el("statOpenTickets").textContent = tickets.filter((t) => t.status === "Open").length;
+      el("statProgressTickets").textContent = tickets.filter((t) => t.status === "In Progress").length;
+      el("statDeliveredTickets").textContent = tickets.filter((t) => t.status === "Delivered").length;
+      el("statTotalUsers").textContent = (appState.adminUsers || []).length;
+
+      const tbody = el("adminUsersTableBody");
+      if (!appState.adminUsers || appState.adminUsers.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="color: var(--muted);">No users loaded.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = appState.adminUsers
+        .map(
+          (u) => `
+          <tr>
+            <td><strong>${escapeText(u.name)}</strong></td>
+            <td>${escapeText(u.email)}</td>
+            <td>${renderRankBadgeHtml(u.rank)}</td>
+            <td>${escapeText(u.discord || "-")}</td>
+            <td>${escapeText(u.botsOrdered || 0)}</td>
+            <td>${u.freeBotUsed ? `<span class="pill warn">Used</span>` : `<span class="pill free">Available</span>`}</td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    function renderTickets() {
+      let list = [...(appState.tickets || [])];
+
+      if (appState.statusFilter !== "All") {
+        list = list.filter((t) => t.status === appState.statusFilter);
+      }
+
+      if (appState.searchTerm) {
+        list = list.filter((t) => {
+          const hay = [t.id, t.userEmail, t.userName, t.userRank, t.botType, t.serverName, t.status]
+            .join(" ")
+            .toLowerCase();
+          return hay.includes(appState.searchTerm);
+        });
+      }
+
+      el("ticketsSectionTitle").textContent = appState.isAdmin
+        ? `All Platform Tickets (${list.length})`
+        : `Your Tickets (${list.length})`;
+
+      const container = el("ticketsContainer");
+      if (list.length === 0) {
+        container.innerHTML = `<p style="color: var(--muted);">No tickets match your filter.</p>`;
+        return;
+      }
+
+      container.innerHTML = list
+        .map((t) => {
+          const badgeClass =
+            t.status === "Delivered"
+              ? "status-badge delivered"
+              : t.status === "In Progress"
+              ? "status-badge progress"
+              : "status-badge";
+
+          const msgs = Array.isArray(t.messages) ? t.messages : [];
+          const msgsHtml = msgs
+            .map(
+              (m) => `
+              <div class="chat-msg ${m.role === "admin" ? "from-admin" : ""}">
+                <div class="chat-msg-head"><strong>${escapeText(m.sender)}</strong> • ${escapeText(m.time)}</div>
+                <div>${escapeText(m.text)}</div>
+              </div>
+            `
+            )
+            .join("");
+
+          const quickHtml = appState.isAdmin
+            ? `<div class="quick-replies">${QUICK_REPLIES.map(
+                (q) => `<button class="quick-chip" type="button" onclick="insertQuickReply('${escapeText(t.id)}', '${escapeText(q)}')">+ Quick Reply</button>`
+              ).join("")}</div>`
+            : "";
+
+          return `
+            <article class="ticket-card">
+              <div class="ticket-head">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px;">
+                  <strong>${escapeText(t.id)}</strong>
+                  <span style="color: var(--muted);">•</span>
+                  <span>${escapeText(t.botType)}</span>
+                  <span style="color: var(--muted);">•</span>
+                  <strong>${escapeText(t.price)}</strong>
+                  ${renderRankBadgeHtml(t.userRank)}
+                  <span class="pill" style="padding: 2px 8px; font-size: 0.74rem;">Priority: ${escapeText(t.priority || "Normal")}</span>
+                </div>
+                <span class="${badgeClass}">${escapeText(t.status)}</span>
+              </div>
+
+              <div class="ticket-meta">
+                Client: <strong>${escapeText(t.userName)}</strong> (${escapeText(t.userEmail)})
+                ${t.userDiscord ? `• Discord: <strong>${escapeText(t.userDiscord)}</strong>` : ""}
+                • Server: <strong>${escapeText(t.serverName || "Not specified")}</strong>
+                • Opened: ${escapeText(t.createdAt)}
+              </div>
+
+              ${
+                t.inviteLink
+                  ? `<div class="delivery-box"><strong>Bot Ready & Hosted:</strong> Invite Link: <a href="${escapeText(t.inviteLink)}" target="_blank" rel="noopener noreferrer" style="text-decoration: underline;">${escapeText(t.inviteLink)}</a></div>`
+                  : ""
+              }
+
+              <div class="chat-thread">${msgsHtml || `<div style="color: var(--muted); font-size: 0.85rem;">No messages yet.</div>`}</div>
+              ${quickHtml}
+
+              <div class="form-group" style="margin-bottom: 10px;">
+                <label for="chat-input-${escapeText(t.id)}">Reply in Ticket</label>
+                <textarea id="chat-input-${escapeText(t.id)}" style="min-height: 66px;" placeholder="Type your message..."></textarea>
+              </div>
+
+              <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;">
+                <button class="btn btn-primary btn-sm" type="button" onclick="sendTicketChatMessage('${escapeText(t.id)}')">Send Message</button>
+                ${appState.isAdmin ? `<button class="btn btn-danger btn-sm" type="button" onclick="deleteTicket('${escapeText(t.id)}')">Delete Ticket</button>` : ""}
+              </div>
+
+              ${
+                appState.isAdmin
+                  ? `
+                  <div class="admin-ticket-box">
+                    <div class="form-grid-2">
+                      <div class="form-group" style="margin-bottom: 0;">
+                        <label for="admin-status-${escapeText(t.id)}">Ticket Status</label>
+                        <select id="admin-status-${escapeText(t.id)}">
+                          <option value="Open" ${t.status === "Open" ? "selected" : ""}>Open</option>
+                          <option value="In Progress" ${t.status === "In Progress" ? "selected" : ""}>In Progress</option>
+                          <option value="Delivered" ${t.status === "Delivered" ? "selected" : ""}>Delivered</option>
+                        </select>
+                      </div>
+                      <div class="form-group" style="margin-bottom: 0;">
+                        <label for="admin-invite-${escapeText(t.id)}">Hosted Bot Invite URL</label>
+                        <input id="admin-invite-${escapeText(t.id)}" type="url" value="${escapeText(t.inviteLink || "")}" placeholder="https://discord.com/oauth2/authorize?..." />
+                      </div>
+                    </div>
+                    <button class="btn btn-success btn-sm" style="margin-top: 10px;" type="button" onclick="saveTicketAdminMeta('${escapeText(t.id)}')">Save Status & Invite Link</button>
+                  </div>
+                `
+                  : ""
+              }
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    function renderAll() {
+      const hasUser = Boolean(appState.user);
+      const isAdmin = Boolean(appState.isAdmin);
+      const authLabel = appState.isOwner ? "Ownership" : "Admin";
+
+      el("adminIndicator").textContent = `${authLabel} Mode Active`;
+      el("adminIndicator").classList.toggle("hidden", !isAdmin);
+      el("adminBtn").textContent = isAdmin ? (appState.isOwner ? "Owner Panel" : "Exit Admin") : "Admin Login";
+      el("logoutBtn").classList.toggle("hidden", !hasUser);
+      el("adminSection").classList.toggle("hidden", !isAdmin);
+
+      el("panelAuthorityBadge").textContent = authLabel;
+      el("panelAuthorityBadge").className = `rank-badge ${getRankCssClass(authLabel)}`;
+
+      const showPortal = hasUser || isAdmin;
+      el("authSection").classList.toggle("hidden", showPortal);
+      el("portalSection").classList.toggle("hidden", !showPortal);
+
+      if (hasUser) {
+        const u = appState.user;
+        el("userTicketCreatorCard").classList.remove("hidden");
+        el("userDisplayName").textContent = u.name;
+        el("userDisplayEmail").textContent = u.email;
+        el("userDisplayDiscord").textContent = u.discord || "Not set";
+        el("userDisplayBotCount").textContent = u.botsOrdered || 0;
+        el("userDisplayFreeUsed").textContent = u.freeBotUsed ? "Yes" : "No";
+        el("userRankBadge").textContent = u.rank || "Starter";
+        el("userRankBadge").className = `rank-badge ${getRankCssClass(u.rank || "Starter")}`;
+        el("ticketPriceLabel").textContent = `Current Ticket Price: ${
+          u.freeBotUsed ? "$1.00 (Extra Bot • Hosted by Us)" : "$0.00 (First Bot Free • Hosted by Us)"
+        }`;
+      } else {
+        el("userTicketCreatorCard").classList.add("hidden");
+      }
+
+      renderAdminPanel();
+      renderTickets();
+    }
+
+    async function refreshAll() {
+      try {
+        const sess = await apiRequest("/api/session");
+        appState.user = sess.user || null;
+        appState.isAdmin = Boolean(sess.isAdmin);
+        appState.isOwner = Boolean(sess.isOwner);
+      } catch {
+        appState.user = null;
+        appState.isAdmin = false;
+        appState.isOwner = false;
+      }
+
+      if (appState.user || appState.isAdmin) {
+        try {
+          const tData = await apiRequest("/api/tickets");
+          appState.tickets = tData.tickets || [];
+        } catch {
+          appState.tickets = [];
+        }
+      } else {
+        appState.tickets = [];
+      }
+
+      if (appState.isAdmin) {
+        try {
+          const uData = await apiRequest("/api/admin/users");
+          appState.adminUsers = uData.users || [];
+        } catch {
+          appState.adminUsers = [];
+        }
+      } else {
+        appState.adminUsers = [];
+      }
+
+      renderAll();
+    }
+
+    refreshAll();
+  </script>
+</body>
+</html>
