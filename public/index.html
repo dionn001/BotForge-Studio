@@ -65,6 +65,32 @@
       padding: 20px 18px 110px;
     }
 
+    .maintenance-banner {
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.22), rgba(239, 68, 68, 0.2));
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      border-radius: var(--radius-lg);
+      padding: 14px 20px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .maintenance-title {
+      font-weight: 800;
+      color: #fde68a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .maintenance-reason {
+      font-size: 0.88rem;
+      color: var(--text-soft);
+    }
+
     .topbar {
       position: sticky;
       top: 12px;
@@ -619,6 +645,14 @@
 </head>
 <body>
   <div class="app-shell">
+    <div id="maintenanceBanner" class="maintenance-banner hidden" role="status">
+      <div>
+        <div class="maintenance-title">Maintenance Mode Active</div>
+        <div id="maintenanceReasonText" class="maintenance-reason">Scheduled system & bot hosting maintenance.</div>
+      </div>
+      <span id="maintenanceUpdatedText" class="pill warn">Updated</span>
+    </div>
+
     <header class="topbar">
       <div class="brand-group">
         <div class="brand-logo">BF</div>
@@ -818,6 +852,33 @@
         <div class="stat-card"><div id="statTotalUsers" class="stat-val">0</div><div class="stat-lbl">Registered Users</div></div>
       </div>
 
+      <div id="ownerMaintenanceBox" class="admin-box hidden" style="margin-bottom: 14px;">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px;">
+          <div>
+            <div style="font-weight: 700;">Maintenance Mode Control (Owner Only)</div>
+            <div style="font-size: 0.82rem; color: var(--muted);">
+              When enabled, non-owner ticket creation, chat messages, and profile updates are paused.
+            </div>
+          </div>
+          <span id="maintenanceStatusBadge" class="pill free">Maintenance: OFF</span>
+        </div>
+        <div class="form-grid-2" style="margin-bottom: 10px;">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="maintenanceReasonInput">Maintenance Message</label>
+            <input id="maintenanceReasonInput" type="text" placeholder="e.g. Upgrading bot hosting nodes..." />
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="maintenanceStateSelect">Mode State</label>
+            <select id="maintenanceStateSelect">
+              <option value="false">OFF (Normal Operation)</option>
+              <option value="true">ON (Maintenance Active)</option>
+            </select>
+          </div>
+        </div>
+        <button id="saveMaintenanceBtn" class="btn btn-warning btn-sm" type="button">Save Maintenance Mode</button>
+        <div id="maintenanceFeedback" class="feedback"></div>
+      </div>
+
       <div id="ownerControlsGrid" class="admin-subgrid hidden">
         <div class="admin-box">
           <div style="font-weight: 700; margin-bottom: 8px;">Assign Rank & Free Bot by Email (Owner Only)</div>
@@ -966,7 +1027,7 @@
             <textarea id="ticketDescription" required placeholder="Describe what your bot should do. We handle hosting for you!"></textarea>
           </div>
 
-          <button class="btn btn-primary" type="submit">Submit Bot Ticket</button>
+          <button id="submitTicketBtn" class="btn btn-primary" type="submit">Submit Bot Ticket</button>
         </form>
         <div id="createTicketFeedback" class="feedback"></div>
       </div>
@@ -1108,7 +1169,6 @@
       }
     }
 
-    // Always force a fresh sign-in on initial page load
     deleteCookie(SESSION_COOKIE_NAME);
     let sessionToken = "";
 
@@ -1122,6 +1182,11 @@
       isAdmin: false,
       canManage: false,
       isOwner: false,
+      maintenance: {
+        enabled: false,
+        reason: "Scheduled system & bot hosting maintenance.",
+        updatedAt: ""
+      },
       tickets: [],
       adminUsers: []
     };
@@ -1345,6 +1410,26 @@
       }
     });
 
+    el("saveMaintenanceBtn").addEventListener("click", async () => {
+      try {
+        const enabled = el("maintenanceStateSelect").value === "true";
+        const reason = el("maintenanceReasonInput").value.trim();
+        const data = await apiRequest("/api/admin/maintenance", {
+          method: "POST",
+          body: JSON.stringify({ enabled, reason })
+        });
+        appState.maintenance = data.maintenance;
+        el("maintenanceFeedback").style.color = "#86efac";
+        el("maintenanceFeedback").textContent = enabled
+          ? "Maintenance mode enabled."
+          : "Maintenance mode disabled.";
+        await refreshAll(true);
+      } catch (err) {
+        el("maintenanceFeedback").style.color = "#fca5a5";
+        el("maintenanceFeedback").textContent = err.message;
+      }
+    });
+
     el("applyRankBtn").addEventListener("click", async () => {
       try {
         const email = el("adminTargetEmail").value.trim();
@@ -1551,6 +1636,19 @@
       refreshAll(true);
     });
 
+    function renderMaintenanceBanner() {
+      const m = appState.maintenance || { enabled: false, reason: "", updatedAt: "" };
+      el("maintenanceBanner").classList.toggle("hidden", !m.enabled);
+      el("maintenanceReasonText").textContent = m.reason || "Scheduled system & bot hosting maintenance.";
+      el("maintenanceUpdatedText").textContent = m.updatedAt ? `Updated: ${m.updatedAt}` : "Maintenance Active";
+
+      const isBlockedForUser = Boolean(m.enabled && !appState.isOwner);
+      el("submitTicketBtn").disabled = isBlockedForUser;
+      document.querySelectorAll("button[id^='send-chat-btn-']").forEach((btn) => {
+        btn.disabled = isBlockedForUser;
+      });
+    }
+
     function renderAdminPanel() {
       const tickets = appState.tickets || [];
       el("statTotalTickets").textContent = tickets.length;
@@ -1559,8 +1657,21 @@
       el("statDeliveredTickets").textContent = tickets.filter((t) => t.status === "Delivered").length;
       el("statTotalUsers").textContent = (appState.adminUsers || []).length;
 
+      el("ownerMaintenanceBox").classList.toggle("hidden", !appState.isOwner);
       el("ownerControlsGrid").classList.toggle("hidden", !appState.isOwner);
       el("ownerTopActions").classList.toggle("hidden", !appState.isOwner);
+
+      if (appState.isOwner) {
+        const m = appState.maintenance || { enabled: false, reason: "" };
+        el("maintenanceStatusBadge").textContent = m.enabled ? "Maintenance: ON" : "Maintenance: OFF";
+        el("maintenanceStatusBadge").className = m.enabled ? "pill warn" : "pill free";
+        if (document.activeElement !== el("maintenanceStateSelect")) {
+          el("maintenanceStateSelect").value = m.enabled ? "true" : "false";
+        }
+        if (document.activeElement !== el("maintenanceReasonInput")) {
+          el("maintenanceReasonInput").value = m.reason || "";
+        }
+      }
 
       const tbody = el("adminUsersTableBody");
       if (!appState.adminUsers || appState.adminUsers.length === 0) {
@@ -1664,6 +1775,8 @@
         return;
       }
 
+      const isBlockedForUser = Boolean(appState.maintenance?.enabled && !appState.isOwner);
+
       container.innerHTML = list
         .map((t) => {
           const badgeClass =
@@ -1725,11 +1838,11 @@
 
               <div class="form-group" style="margin-bottom: 10px;">
                 <label for="chat-input-${escapeText(t.id)}">Reply in Ticket (Press Enter or click Send)</label>
-                <textarea id="chat-input-${escapeText(t.id)}" style="min-height: 66px;" placeholder="Type your message..." onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); sendTicketChatMessage('${escapeText(t.id)}'); }"></textarea>
+                <textarea id="chat-input-${escapeText(t.id)}" style="min-height: 66px;" placeholder="Type your message..." ${isBlockedForUser ? "disabled" : ""} onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); sendTicketChatMessage('${escapeText(t.id)}'); }"></textarea>
               </div>
 
               <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;">
-                <button class="btn btn-primary btn-sm" type="button" onclick="sendTicketChatMessage('${escapeText(t.id)}')">Send Message</button>
+                <button id="send-chat-btn-${escapeText(t.id)}" class="btn btn-primary btn-sm" type="button" ${isBlockedForUser ? "disabled" : ""} onclick="sendTicketChatMessage('${escapeText(t.id)}')">Send Message</button>
                 ${appState.isOwner ? `<button class="btn btn-danger btn-sm" type="button" onclick="deleteTicket('${escapeText(t.id)}')">Delete Ticket</button>` : ""}
               </div>
 
@@ -1800,6 +1913,7 @@
         el("userTicketCreatorCard").classList.add("hidden");
       }
 
+      renderMaintenanceBanner();
       renderAdminPanel();
       renderTickets(forceTickets);
     }
@@ -1810,6 +1924,9 @@
       try {
         try {
           const sess = await apiRequest("/api/session");
+          if (sess.maintenance) {
+            appState.maintenance = sess.maintenance;
+          }
           if (sess.banned) {
             setToken("");
             appState.user = null;
