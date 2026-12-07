@@ -2,17 +2,17 @@ const express = require("express");
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
+const mongoose = require("mongoose");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+const MONGODB_URI = process.env.MONGODB_URI || "";
 const LEAD_DEV_EMAIL = (process.env.LEAD_DEV_EMAIL || "dog.expert900@gmail.com").trim().toLowerCase();
 const LEAD_DEV_PASSWORD = process.env.LEAD_DEV_PASSWORD || "";
 const OWNER_EMAIL = (process.env.OWNER_EMAIL || "dionvantrimpont6@gmail.com").trim().toLowerCase();
 const OWNER_PASSWORD = process.env.OWNER_PASSWORD || "ownership 1234";
 
-const DATA_DIR = path.join(__dirname, "data");
-const DB_FILE = path.join(DATA_DIR, "database.json");
 const PUBLIC_HTML = path.join(__dirname, "public", "index.html");
 const ROOT_HTML = path.join(__dirname, "index.html");
 
@@ -46,6 +46,69 @@ const DEFAULT_EMAIL_RANKS = {
 app.use(express.json({ limit: "2mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
+const userSchema = new mongoose.Schema(
+  {
+    id: { type: String, required: true },
+    name: { type: String, required: true },
+    discord: { type: String, default: "" },
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    passwordHash: { type: String, required: true },
+    botsOrdered: { type: Number, default: 0 },
+    freeBotUsed: { type: Boolean, default: false },
+    rankOverride: { type: String, default: "AUTO" },
+    banned: { type: Boolean, default: false },
+    banReason: { type: String, default: "" },
+    createdAt: { type: String, default: "" }
+  },
+  { versionKey: false }
+);
+
+const messageSchema = new mongoose.Schema(
+  {
+    id: String,
+    sender: String,
+    role: String,
+    text: String,
+    time: String
+  },
+  { _id: false }
+);
+
+const ticketSchema = new mongoose.Schema(
+  {
+    id: { type: String, required: true, unique: true },
+    userEmail: { type: String, required: true, lowercase: true },
+    userName: { type: String, required: true },
+    userDiscord: { type: String, default: "" },
+    userRank: { type: String, default: RANKS.STARTER },
+    botType: { type: String, default: "Custom Bot" },
+    priority: { type: String, default: "Normal" },
+    serverName: { type: String, default: "Not specified" },
+    price: { type: String, default: "$0.00 (Free)" },
+    status: { type: String, default: "Open" },
+    inviteLink: { type: String, default: "" },
+    createdAt: { type: String, default: "" },
+    messages: { type: [messageSchema], default: [] }
+  },
+  { versionKey: false }
+);
+
+const stateSchema = new mongoose.Schema(
+  {
+    key: { type: String, required: true, unique: true },
+    maintenance: {
+      enabled: { type: Boolean, default: false },
+      reason: { type: String, default: "Scheduled system & bot hosting maintenance." },
+      updatedAt: { type: String, default: "" }
+    }
+  },
+  { versionKey: false }
+);
+
+const UserModel = mongoose.model("User", userSchema);
+const TicketModel = mongoose.model("Ticket", ticketSchema);
+const StateModel = mongoose.model("AppState", stateSchema);
+
 function hashPassword(plain) {
   return crypto.createHash("sha256").update(String(plain)).digest("hex");
 }
@@ -73,84 +136,61 @@ function defaultMaintenance() {
   };
 }
 
-function ensureDatabase() {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+async function ensureSeedData() {
+  let stateDoc = await StateModel.findOne({ key: "global" });
+  if (!stateDoc) {
+    stateDoc = await StateModel.create({ key: "global", maintenance: defaultMaintenance() });
   }
 
-  let db = { users: [], tickets: [], maintenance: defaultMaintenance() };
-  if (fs.existsSync(DB_FILE)) {
-    try {
-      const parsed = JSON.parse(fs.readFileSync(DB_FILE, "utf8"));
-      db = {
-        users: Array.isArray(parsed.users) ? parsed.users : [],
-        tickets: Array.isArray(parsed.tickets) ? parsed.tickets : [],
-        maintenance: {
-          ...defaultMaintenance(),
-          ...(parsed.maintenance && typeof parsed.maintenance === "object" ? parsed.maintenance : {})
-        }
-      };
-    } catch {
-      db = { users: [], tickets: [], maintenance: defaultMaintenance() };
-    }
-  }
-
-  const ownerIdx = db.users.findIndex((u) => u.email.toLowerCase() === OWNER_EMAIL);
-  const ownerRecord = {
-    id: ownerIdx >= 0 ? db.users[ownerIdx].id : "USR-OWNER",
-    name: ownerIdx >= 0 ? db.users[ownerIdx].name : "Dion (Owner)",
-    discord: ownerIdx >= 0 ? db.users[ownerIdx].discord : "owner",
-    email: OWNER_EMAIL,
-    passwordHash: hashPassword(OWNER_PASSWORD),
-    botsOrdered: ownerIdx >= 0 ? db.users[ownerIdx].botsOrdered || 0 : 0,
-    freeBotUsed: ownerIdx >= 0 ? Boolean(db.users[ownerIdx].freeBotUsed) : false,
-    rankOverride: RANKS.OWNERSHIP,
-    banned: false,
-    banReason: "",
-    createdAt: ownerIdx >= 0 ? db.users[ownerIdx].createdAt : nowLabel()
-  };
-
-  if (ownerIdx >= 0) {
-    db.users[ownerIdx] = ownerRecord;
-  } else {
-    db.users.unshift(ownerRecord);
-  }
-
-  const leadDevIdx = db.users.findIndex((u) => u.email.toLowerCase() === LEAD_DEV_EMAIL);
-  if (leadDevIdx >= 0) {
-    db.users[leadDevIdx] = {
-      ...db.users[leadDevIdx],
-      ...(LEAD_DEV_PASSWORD ? { passwordHash: hashPassword(LEAD_DEV_PASSWORD) } : {}),
-      rankOverride:
-        db.users[leadDevIdx].rankOverride && db.users[leadDevIdx].rankOverride !== "AUTO"
-          ? db.users[leadDevIdx].rankOverride
-          : RANKS.LEAD_DEV
-    };
-  } else if (LEAD_DEV_PASSWORD) {
-    db.users.push({
-      id: "USR-LEADDEV",
-      name: "Lead Dev",
-      discord: "",
-      email: LEAD_DEV_EMAIL,
-      passwordHash: hashPassword(LEAD_DEV_PASSWORD),
+  const ownerDoc = await UserModel.findOne({ email: OWNER_EMAIL });
+  if (!ownerDoc) {
+    await UserModel.create({
+      id: "USR-OWNER",
+      name: "Dion (Owner)",
+      discord: "owner",
+      email: OWNER_EMAIL,
+      passwordHash: hashPassword(OWNER_PASSWORD),
       botsOrdered: 0,
       freeBotUsed: false,
-      rankOverride: RANKS.LEAD_DEV,
+      rankOverride: RANKS.OWNERSHIP,
       banned: false,
       banReason: "",
       createdAt: nowLabel()
     });
+  } else {
+    ownerDoc.passwordHash = hashPassword(OWNER_PASSWORD);
+    ownerDoc.rankOverride = RANKS.OWNERSHIP;
+    ownerDoc.banned = false;
+    ownerDoc.banReason = "";
+    await ownerDoc.save();
   }
 
-  saveDatabase(db);
-  return db;
-}
-
-function saveDatabase(db) {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  if (LEAD_DEV_PASSWORD) {
+    const leadDoc = await UserModel.findOne({ email: LEAD_DEV_EMAIL });
+    if (!leadDoc) {
+      await UserModel.create({
+        id: "USR-LEADDEV",
+        name: "Lead Dev",
+        discord: "",
+        email: LEAD_DEV_EMAIL,
+        passwordHash: hashPassword(LEAD_DEV_PASSWORD),
+        botsOrdered: 0,
+        freeBotUsed: false,
+        rankOverride: RANKS.LEAD_DEV,
+        banned: false,
+        banReason: "",
+        createdAt: nowLabel()
+      });
+    } else {
+      leadDoc.passwordHash = hashPassword(LEAD_DEV_PASSWORD);
+      if (!leadDoc.rankOverride || leadDoc.rankOverride === "AUTO") {
+        leadDoc.rankOverride = RANKS.LEAD_DEV;
+      }
+      await leadDoc.save();
+    }
   }
-  fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), "utf8");
+
+  return stateDoc.maintenance || defaultMaintenance();
 }
 
 function computeAutoRank(botsOrdered) {
@@ -214,7 +254,7 @@ function revokeSessionsForEmail(email) {
   }
 }
 
-function parseSession(req) {
+async function parseSession(req) {
   const authHeader = req.headers.authorization || "";
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
   if (!token || !sessions.has(token)) {
@@ -232,9 +272,8 @@ function parseSession(req) {
   }
 
   const sess = sessions.get(token);
-  const db = ensureDatabase();
   const user = sess.email
-    ? db.users.find((u) => u.email.toLowerCase() === sess.email.toLowerCase()) || null
+    ? await UserModel.findOne({ email: sess.email.toLowerCase() }).lean()
     : null;
 
   if (!user) {
@@ -292,12 +331,16 @@ function createSession({ email }) {
   return token;
 }
 
-// ============================================================================
-// AUTH & SESSION ROUTES
-// ============================================================================
-app.get("/api/session", (req, res) => {
-  const db = ensureDatabase();
-  const ctx = parseSession(req);
+app.use((req, res, next) => {
+  if (req.path.startsWith("/api/") && mongoose.connection.readyState !== 1) {
+    return res.status(503).json({ error: "Database is starting up. Please try again in a moment." });
+  }
+  return next();
+});
+
+app.get("/api/session", async (req, res) => {
+  const stateDoc = await StateModel.findOne({ key: "global" }).lean();
+  const ctx = await parseSession(req);
   res.json({
     authenticated: Boolean(ctx.user),
     user: ctx.user ? sanitizeUser(ctx.user) : null,
@@ -308,11 +351,11 @@ app.get("/api/session", (req, res) => {
     isOwner: ctx.isOwner,
     banned: ctx.banned,
     banReason: ctx.banReason,
-    maintenance: db.maintenance || defaultMaintenance()
+    maintenance: stateDoc?.maintenance || defaultMaintenance()
   });
 });
 
-app.post("/api/auth/register", (req, res) => {
+app.post("/api/auth/register", async (req, res) => {
   const { name, discord, email, password } = req.body || {};
   const cleanEmail = String(email || "").trim().toLowerCase();
   const cleanPassword = String(password || "");
@@ -321,8 +364,7 @@ app.post("/api/auth/register", (req, res) => {
     return res.status(400).json({ error: "Valid email and password (min 4 chars) are required." });
   }
 
-  const db = ensureDatabase();
-  const existing = db.users.find((u) => u.email.toLowerCase() === cleanEmail);
+  const existing = await UserModel.findOne({ email: cleanEmail });
   if (existing) {
     if (existing.banned) {
       return res.status(403).json({
@@ -333,7 +375,7 @@ app.post("/api/auth/register", (req, res) => {
   }
 
   const fixedRank = getFixedEmailRank(cleanEmail);
-  const newUser = {
+  const newUser = await UserModel.create({
     id: "USR-" + Math.floor(10000 + Math.random() * 90000),
     name: String(name || "").trim() || cleanEmail.split("@")[0],
     discord: String(discord || "").trim(),
@@ -345,10 +387,7 @@ app.post("/api/auth/register", (req, res) => {
     banned: false,
     banReason: "",
     createdAt: nowLabel()
-  };
-
-  db.users.push(newUser);
-  saveDatabase(db);
+  });
 
   const resolved = resolveRank(newUser);
   const staff = isStaffRank(resolved);
@@ -366,19 +405,13 @@ app.post("/api/auth/register", (req, res) => {
   });
 });
 
-app.post("/api/auth/login", (req, res) => {
+app.post("/api/auth/login", async (req, res) => {
   const { email, password } = req.body || {};
   const cleanEmail = String(email || "").trim().toLowerCase();
   const cleanPassword = String(password || "");
 
-  const db = ensureDatabase();
-  const idx = db.users.findIndex((u) => u.email.toLowerCase() === cleanEmail);
-  if (idx === -1) {
-    return res.status(401).json({ error: "Invalid email or password." });
-  }
-
-  const found = db.users[idx];
-  if (found.passwordHash !== hashPassword(cleanPassword)) {
+  const found = await UserModel.findOne({ email: cleanEmail });
+  if (!found || found.passwordHash !== hashPassword(cleanPassword)) {
     return res.status(401).json({ error: "Invalid email or password." });
   }
 
@@ -390,19 +423,18 @@ app.post("/api/auth/login", (req, res) => {
 
   const fixedRank = getFixedEmailRank(found.email);
   if (fixedRank && (!found.rankOverride || found.rankOverride === "AUTO")) {
-    db.users[idx] = { ...found, rankOverride: fixedRank };
-    saveDatabase(db);
+    found.rankOverride = fixedRank;
+    await found.save();
   }
 
-  const activeUser = db.users[idx];
-  const resolved = resolveRank(activeUser);
+  const resolved = resolveRank(found);
   const staff = isStaffRank(resolved);
-  const owner = isOwnerUser(activeUser);
-  const token = createSession({ email: activeUser.email });
+  const owner = isOwnerUser(found);
+  const token = createSession({ email: found.email });
 
   res.json({
     token,
-    user: sanitizeUser(activeUser),
+    user: sanitizeUser(found),
     rank: resolved,
     isStaff: staff,
     canManage: owner,
@@ -411,58 +443,50 @@ app.post("/api/auth/login", (req, res) => {
   });
 });
 
-app.post("/api/auth/logout", (req, res) => {
-  const ctx = parseSession(req);
+app.post("/api/auth/logout", async (req, res) => {
+  const ctx = await parseSession(req);
   if (ctx.token) {
     sessions.delete(ctx.token);
   }
   res.json({ ok: true });
 });
 
-app.put("/api/profile", (req, res) => {
-  const ctx = parseSession(req);
+app.put("/api/profile", async (req, res) => {
+  const ctx = await parseSession(req);
   if (!ctx.user) {
     return res.status(401).json({ error: "Please log in first." });
   }
 
-  const db = ensureDatabase();
-  if (db.maintenance?.enabled && !ctx.isOwner) {
+  const stateDoc = await StateModel.findOne({ key: "global" }).lean();
+  if (stateDoc?.maintenance?.enabled && !ctx.isOwner) {
     return res.status(503).json({
-      error: db.maintenance.reason || "Platform is currently in maintenance mode."
+      error: stateDoc.maintenance.reason || "Platform is currently in maintenance mode."
     });
   }
 
   const cleanName = String(req.body?.name || "").trim();
   const cleanDiscord = String(req.body?.discord || "").trim();
-
   if (!cleanName) {
     return res.status(400).json({ error: "Display name cannot be empty." });
   }
 
-  const idx = db.users.findIndex((u) => u.email.toLowerCase() === ctx.user.email.toLowerCase());
-  if (idx === -1) {
+  const updated = await UserModel.findOneAndUpdate(
+    { email: ctx.user.email.toLowerCase() },
+    { name: cleanName, discord: cleanDiscord },
+    { new: true }
+  );
+  if (!updated) {
     return res.status(404).json({ error: "User not found." });
   }
 
-  db.users[idx] = {
-    ...db.users[idx],
-    name: cleanName,
-    discord: cleanDiscord
-  };
-  saveDatabase(db);
-
-  res.json({ user: sanitizeUser(db.users[idx]) });
+  res.json({ user: sanitizeUser(updated) });
 });
 
-// ============================================================================
-// STAFF / OWNER MANAGEMENT ROUTES
-// ============================================================================
-app.post("/api/admin/login", (req, res) => {
+app.post("/api/admin/login", async (req, res) => {
   const enteredPassword = String(req.body?.password || "");
-  const db = ensureDatabase();
 
   if (LEAD_DEV_PASSWORD && enteredPassword === LEAD_DEV_PASSWORD) {
-    const leadUser = db.users.find((u) => u.email.toLowerCase() === LEAD_DEV_EMAIL);
+    const leadUser = await UserModel.findOne({ email: LEAD_DEV_EMAIL }).lean();
     if (!leadUser || leadUser.banned) {
       return res.status(403).json({ error: "Lead Dev account unavailable." });
     }
@@ -483,37 +507,36 @@ app.post("/api/admin/login", (req, res) => {
   });
 });
 
-app.post("/api/admin/maintenance", (req, res) => {
-  const ctx = parseSession(req);
+app.post("/api/admin/maintenance", async (req, res) => {
+  const ctx = await parseSession(req);
   if (!ctx.isOwner) {
     return res.status(403).json({ error: "Only Ownership can toggle maintenance mode." });
   }
 
   const enabled = Boolean(req.body?.enabled);
   const reason = String(req.body?.reason || "").trim() || "Scheduled system & bot hosting maintenance.";
+  const maintenance = { enabled, reason, updatedAt: nowLabel() };
 
-  const db = ensureDatabase();
-  db.maintenance = {
-    enabled,
-    reason,
-    updatedAt: nowLabel()
-  };
-  saveDatabase(db);
+  await StateModel.findOneAndUpdate(
+    { key: "global" },
+    { key: "global", maintenance },
+    { upsert: true, new: true }
+  );
 
-  res.json({ maintenance: db.maintenance });
+  res.json({ maintenance });
 });
 
-app.get("/api/admin/users", (req, res) => {
-  const ctx = parseSession(req);
+app.get("/api/admin/users", async (req, res) => {
+  const ctx = await parseSession(req);
   if (!ctx.isStaff) {
     return res.status(403).json({ error: "Staff access required." });
   }
-  const db = ensureDatabase();
-  res.json({ users: db.users.map(sanitizeUser) });
+  const users = await UserModel.find({}).lean();
+  res.json({ users: users.map(sanitizeUser) });
 });
 
-app.post("/api/admin/users/rank", (req, res) => {
-  const ctx = parseSession(req);
+app.post("/api/admin/users/rank", async (req, res) => {
+  const ctx = await parseSession(req);
   if (!ctx.isOwner) {
     return res.status(403).json({ error: "Only Ownership can assign ranks." });
   }
@@ -524,28 +547,24 @@ app.post("/api/admin/users/rank", (req, res) => {
   if (!targetEmail) {
     return res.status(400).json({ error: "Target email is required." });
   }
-
   if (targetEmail === OWNER_EMAIL && rank !== RANKS.OWNERSHIP) {
     return res.status(400).json({ error: "The main Owner account always keeps Ownership." });
   }
 
-  const db = ensureDatabase();
-  const idx = db.users.findIndex((u) => u.email.toLowerCase() === targetEmail);
-  if (idx === -1) {
+  const updated = await UserModel.findOneAndUpdate(
+    { email: targetEmail },
+    { rankOverride: rank },
+    { new: true }
+  );
+  if (!updated) {
     return res.status(404).json({ error: "No user found with that email." });
   }
 
-  db.users[idx] = {
-    ...db.users[idx],
-    rankOverride: rank
-  };
-  saveDatabase(db);
-
-  res.json({ user: sanitizeUser(db.users[idx]) });
+  res.json({ user: sanitizeUser(updated) });
 });
 
-app.post("/api/admin/users/ban", (req, res) => {
-  const ctx = parseSession(req);
+app.post("/api/admin/users/ban", async (req, res) => {
+  const ctx = await parseSession(req);
   if (!ctx.isOwner) {
     return res.status(403).json({ error: "Only Ownership can ban or unban users." });
   }
@@ -557,33 +576,28 @@ app.post("/api/admin/users/ban", (req, res) => {
   if (!targetEmail) {
     return res.status(400).json({ error: "Target email is required." });
   }
-
   if (targetEmail === OWNER_EMAIL) {
     return res.status(400).json({ error: "The main Owner account cannot be banned." });
   }
 
-  const db = ensureDatabase();
-  const idx = db.users.findIndex((u) => u.email.toLowerCase() === targetEmail);
-  if (idx === -1) {
+  const updated = await UserModel.findOneAndUpdate(
+    { email: targetEmail },
+    { banned, banReason: banned ? (banReason || "Banned by Owner") : "" },
+    { new: true }
+  );
+  if (!updated) {
     return res.status(404).json({ error: "No user found with that email." });
   }
-
-  db.users[idx] = {
-    ...db.users[idx],
-    banned,
-    banReason: banned ? (banReason || "Banned by Owner") : ""
-  };
-  saveDatabase(db);
 
   if (banned) {
     revokeSessionsForEmail(targetEmail);
   }
 
-  res.json({ user: sanitizeUser(db.users[idx]) });
+  res.json({ user: sanitizeUser(updated) });
 });
 
-app.post("/api/admin/users/free-bot", (req, res) => {
-  const ctx = parseSession(req);
+app.post("/api/admin/users/free-bot", async (req, res) => {
+  const ctx = await parseSession(req);
   if (!ctx.isOwner) {
     return res.status(403).json({ error: "Only Ownership can change free-bot status." });
   }
@@ -595,84 +609,92 @@ app.post("/api/admin/users/free-bot", (req, res) => {
     return res.status(400).json({ error: "Target email is required." });
   }
 
-  const db = ensureDatabase();
-  const idx = db.users.findIndex((u) => u.email.toLowerCase() === targetEmail);
-  if (idx === -1) {
+  const updated = await UserModel.findOneAndUpdate(
+    { email: targetEmail },
+    { freeBotUsed },
+    { new: true }
+  );
+  if (!updated) {
     return res.status(404).json({ error: "No user found with that email." });
   }
 
-  db.users[idx] = {
-    ...db.users[idx],
-    freeBotUsed
-  };
-  saveDatabase(db);
-
-  res.json({ user: sanitizeUser(db.users[idx]) });
+  res.json({ user: sanitizeUser(updated) });
 });
 
-app.get("/api/admin/backup", (req, res) => {
-  const ctx = parseSession(req);
+app.get("/api/admin/backup", async (req, res) => {
+  const ctx = await parseSession(req);
   if (!ctx.isOwner) {
     return res.status(403).json({ error: "Ownership access required." });
   }
-  const db = ensureDatabase();
+  const [users, tickets, stateDoc] = await Promise.all([
+    UserModel.find({}).lean(),
+    TicketModel.find({}).lean(),
+    StateModel.findOne({ key: "global" }).lean()
+  ]);
   res.json({
     exportedAt: new Date().toISOString(),
-    users: db.users.map(sanitizeUser),
-    tickets: db.tickets,
-    maintenance: db.maintenance
+    users: users.map(sanitizeUser),
+    tickets,
+    maintenance: stateDoc?.maintenance || defaultMaintenance()
   });
 });
 
-app.post("/api/admin/reset-data", (req, res) => {
-  const ctx = parseSession(req);
+app.post("/api/admin/reset-data", async (req, res) => {
+  const ctx = await parseSession(req);
   if (!ctx.isOwner) {
     return res.status(403).json({ error: "Only the Owner account can reset all platform data." });
   }
 
-  const db = ensureDatabase();
-  const ownerOnly = db.users.filter((u) => u.email.toLowerCase() === OWNER_EMAIL);
-  const freshDb = { users: ownerOnly, tickets: [], maintenance: defaultMaintenance() };
-  saveDatabase(freshDb);
-  res.json({ ok: true, users: freshDb.users.map(sanitizeUser), tickets: [] });
+  await Promise.all([
+    UserModel.deleteMany({ email: { $ne: OWNER_EMAIL } }),
+    TicketModel.deleteMany({}),
+    StateModel.findOneAndUpdate(
+      { key: "global" },
+      { key: "global", maintenance: defaultMaintenance() },
+      { upsert: true }
+    )
+  ]);
+
+  const remainingUsers = await UserModel.find({}).lean();
+  res.json({ ok: true, users: remainingUsers.map(sanitizeUser), tickets: [] });
 });
 
-// ============================================================================
-// TICKET & CHAT ROUTES
-// ============================================================================
-app.get("/api/tickets", (req, res) => {
-  const ctx = parseSession(req);
+app.get("/api/tickets", async (req, res) => {
+  const ctx = await parseSession(req);
   if (!ctx.user && !ctx.isStaff) {
     return res.status(401).json({ error: "Authentication required to view tickets." });
   }
 
-  const db = ensureDatabase();
-  const userMap = new Map(db.users.map((u) => [u.email.toLowerCase(), u]));
+  const [users, rawTickets] = await Promise.all([
+    UserModel.find({}).lean(),
+    ctx.isStaff
+      ? TicketModel.find({}).lean()
+      : TicketModel.find({ userEmail: ctx.user.email.toLowerCase() }).lean()
+  ]);
 
-  const tickets = (ctx.isStaff ? db.tickets : db.tickets.filter((t) => t.userEmail.toLowerCase() === ctx.user.email.toLowerCase())).map(
-    (t) => {
-      const ownerOfTicket = userMap.get(t.userEmail.toLowerCase());
-      return {
-        ...t,
-        userRank: ownerOfTicket ? resolveRank(ownerOfTicket) : t.userRank || RANKS.STARTER,
-        userBanned: Boolean(ownerOfTicket && ownerOfTicket.banned)
-      };
-    }
-  );
+  const userMap = new Map(users.map((u) => [u.email.toLowerCase(), u]));
+  const tickets = rawTickets.map((t) => {
+    const ownerOfTicket = userMap.get(t.userEmail.toLowerCase());
+    return {
+      ...t,
+      userRank: ownerOfTicket ? resolveRank(ownerOfTicket) : t.userRank || RANKS.STARTER,
+      userBanned: Boolean(ownerOfTicket && ownerOfTicket.banned)
+    };
+  });
 
   res.json({ tickets });
 });
 
-app.post("/api/tickets", (req, res) => {
-  const ctx = parseSession(req);
+app.post("/api/tickets", async (req, res) => {
+  const ctx = await parseSession(req);
   if (!ctx.user) {
     return res.status(401).json({ error: "Please log in to create a ticket." });
   }
 
-  const db = ensureDatabase();
-  if (db.maintenance?.enabled && !ctx.isOwner) {
+  const stateDoc = await StateModel.findOne({ key: "global" }).lean();
+  if (stateDoc?.maintenance?.enabled && !ctx.isOwner) {
     return res.status(503).json({
-      error: db.maintenance.reason || "New tickets are paused during maintenance mode."
+      error: stateDoc.maintenance.reason || "New tickets are paused during maintenance mode."
     });
   }
 
@@ -685,12 +707,10 @@ app.post("/api/tickets", (req, res) => {
     return res.status(400).json({ error: "Please describe your bot features." });
   }
 
-  const userIdx = db.users.findIndex((u) => u.email.toLowerCase() === ctx.user.email.toLowerCase());
-  if (userIdx === -1) {
+  const currentUser = await UserModel.findOne({ email: ctx.user.email.toLowerCase() });
+  if (!currentUser) {
     return res.status(404).json({ error: "User account not found." });
   }
-
-  const currentUser = db.users[userIdx];
   if (currentUser.banned) {
     return res.status(403).json({ error: "Your account is banned from creating tickets." });
   }
@@ -701,7 +721,7 @@ app.post("/api/tickets", (req, res) => {
   const stamp = nowLabel();
   const id = "BF-" + Math.floor(100000 + Math.random() * 900000);
 
-  const ticket = {
+  const ticket = await TicketModel.create({
     id,
     userEmail: currentUser.email,
     userName: currentUser.name,
@@ -723,33 +743,28 @@ app.post("/api/tickets", (req, res) => {
         time: stamp
       }
     ]
-  };
+  });
 
-  db.tickets.unshift(ticket);
-  db.users[userIdx] = {
-    ...currentUser,
-    botsOrdered: (Number(currentUser.botsOrdered) || 0) + 1,
-    freeBotUsed: true
-  };
-
-  saveDatabase(db);
+  currentUser.botsOrdered = (Number(currentUser.botsOrdered) || 0) + 1;
+  currentUser.freeBotUsed = true;
+  await currentUser.save();
 
   res.status(201).json({
     ticket,
-    user: sanitizeUser(db.users[userIdx])
+    user: sanitizeUser(currentUser)
   });
 });
 
-app.post("/api/tickets/:id/messages", (req, res) => {
-  const ctx = parseSession(req);
+app.post("/api/tickets/:id/messages", async (req, res) => {
+  const ctx = await parseSession(req);
   if (!ctx.user && !ctx.isStaff) {
     return res.status(401).json({ error: "Authentication required." });
   }
 
-  const db = ensureDatabase();
-  if (db.maintenance?.enabled && !ctx.isOwner) {
+  const stateDoc = await StateModel.findOne({ key: "global" }).lean();
+  if (stateDoc?.maintenance?.enabled && !ctx.isOwner) {
     return res.status(503).json({
-      error: db.maintenance.reason || "Ticket chat is paused during maintenance mode."
+      error: stateDoc.maintenance.reason || "Ticket chat is paused during maintenance mode."
     });
   }
 
@@ -758,12 +773,11 @@ app.post("/api/tickets/:id/messages", (req, res) => {
     return res.status(400).json({ error: "Message text cannot be empty." });
   }
 
-  const ticketIdx = db.tickets.findIndex((t) => t.id === req.params.id);
-  if (ticketIdx === -1) {
+  const ticket = await TicketModel.findOne({ id: req.params.id });
+  if (!ticket) {
     return res.status(404).json({ error: "Ticket not found." });
   }
 
-  const ticket = db.tickets[ticketIdx];
   const isTicketOwner = ctx.user && ticket.userEmail.toLowerCase() === ctx.user.email.toLowerCase();
   if (!ctx.isStaff && !isTicketOwner) {
     return res.status(403).json({ error: "Not allowed to post in this ticket." });
@@ -774,23 +788,20 @@ app.post("/api/tickets/:id/messages", (req, res) => {
     ? `${ctx.user.name} [${ctx.rank}]`
     : `BotForge Team [${ctx.rank}]`;
 
-  const messages = Array.isArray(ticket.messages) ? [...ticket.messages] : [];
-  messages.push({
+  ticket.messages.push({
     id: "MSG-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
     sender: senderLabel,
     role,
     text,
     time: nowLabel()
   });
+  await ticket.save();
 
-  db.tickets[ticketIdx] = { ...ticket, messages };
-  saveDatabase(db);
-
-  res.json({ ticket: db.tickets[ticketIdx] });
+  res.json({ ticket });
 });
 
-app.patch("/api/tickets/:id/manage", (req, res) => {
-  const ctx = parseSession(req);
+app.patch("/api/tickets/:id/manage", async (req, res) => {
+  const ctx = await parseSession(req);
   if (!ctx.isStaff) {
     return res.status(403).json({ error: "Staff access required." });
   }
@@ -803,37 +814,29 @@ app.patch("/api/tickets/:id/manage", (req, res) => {
     return res.status(400).json({ error: "Invalid ticket status." });
   }
 
-  const db = ensureDatabase();
-  const ticketIdx = db.tickets.findIndex((t) => t.id === req.params.id);
-  if (ticketIdx === -1) {
+  const ticket = await TicketModel.findOneAndUpdate(
+    { id: req.params.id },
+    { status: nextStatus, inviteLink },
+    { new: true }
+  );
+  if (!ticket) {
     return res.status(404).json({ error: "Ticket not found." });
   }
 
-  db.tickets[ticketIdx] = {
-    ...db.tickets[ticketIdx],
-    status: nextStatus,
-    inviteLink
-  };
-  saveDatabase(db);
-
-  res.json({ ticket: db.tickets[ticketIdx] });
+  res.json({ ticket });
 });
 
-app.delete("/api/tickets/:id", (req, res) => {
-  const ctx = parseSession(req);
+app.delete("/api/tickets/:id", async (req, res) => {
+  const ctx = await parseSession(req);
   if (!ctx.isOwner) {
     return res.status(403).json({ error: "Only Ownership can delete tickets." });
   }
 
-  const db = ensureDatabase();
-  const beforeLen = db.tickets.length;
-  db.tickets = db.tickets.filter((t) => t.id !== req.params.id);
-
-  if (db.tickets.length === beforeLen) {
+  const deleted = await TicketModel.findOneAndDelete({ id: req.params.id });
+  if (!deleted) {
     return res.status(404).json({ error: "Ticket not found." });
   }
 
-  saveDatabase(db);
   res.json({ ok: true });
 });
 
@@ -847,7 +850,18 @@ app.get("*", (req, res) => {
   return res.status(404).send("Frontend index.html not found.");
 });
 
-ensureDatabase();
-app.listen(PORT, () => {
-  console.log(`BotForge Studio running on port ${PORT}`);
+async function startServer() {
+  if (!MONGODB_URI) {
+    throw new Error("MONGODB_URI environment variable is missing.");
+  }
+  await mongoose.connect(MONGODB_URI);
+  await ensureSeedData();
+  app.listen(PORT, () => {
+    console.log(`BotForge Studio running on port ${PORT} with MongoDB`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error("Failed to start server:", err.message);
+  process.exit(1);
 });
