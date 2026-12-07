@@ -36,7 +36,16 @@ const VALID_RANKS = [
   "Junior Developer",
   "Senior Dev",
   "Lead Dev",
-  "Admin",
+  "Director",
+  "Ownership"
+];
+
+const STAFF_RANKS = [
+  "Support",
+  "Junior Developer",
+  "Senior Dev",
+  "Lead Dev",
+  "Director",
   "Ownership"
 ];
 
@@ -63,7 +72,7 @@ const sessionSchema = new mongoose.Schema({
   email: { type: String, default: "" },
   isStaffSession: { type: Boolean, default: false },
   staffRank: { type: String, default: "" },
-  createdAt: { type: Date, default: Date.now, expires: 60 * 60 * 24 * 30 } // 30 dagen
+  createdAt: { type: Date, default: Date.now, expires: 60 * 60 * 24 * 30 }
 });
 
 const messageSchema = new mongoose.Schema(
@@ -71,7 +80,10 @@ const messageSchema = new mongoose.Schema(
     sender: { type: String, required: true },
     role: { type: String, enum: ["user", "admin"], default: "user" },
     text: { type: String, required: true },
-    time: { type: String, default: () => new Date().toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" }) }
+    time: {
+      type: String,
+      default: () => new Date().toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })
+    }
   },
   { _id: false }
 );
@@ -171,6 +183,14 @@ function clearSessionCookie(res) {
   });
 }
 
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 async function sendWelcomeEmail(toEmail, name) {
   if (!RESEND_API_KEY || !toEmail || toEmail.endsWith("@discord.local")) return;
   try {
@@ -196,14 +216,6 @@ async function sendWelcomeEmail(toEmail, name) {
   } catch (err) {
     console.error("Fout bij versturen welkomstmail:", err);
   }
-}
-
-function escapeHtml(str) {
-  return String(str ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 }
 
 async function getMaintenanceState() {
@@ -257,7 +269,7 @@ async function resolveAuth(req) {
   }
 
   if (session.isStaffSession) {
-    const staffRank = session.staffRank || "Lead Dev";
+    const staffRank = session.staffRank === "Admin" ? "Director" : session.staffRank || "Lead Dev";
     const isOwner = staffRank === "Ownership";
     return {
       token,
@@ -307,9 +319,9 @@ async function resolveAuth(req) {
   }
 
   const normalizedEmail = (user.email || "").toLowerCase();
-  const isOwner = Boolean(OWNER_EMAIL && normalizedEmail === OWNER_EMAIL) || user.rank === "Ownership";
-  const isStaffRank = ["Support", "Junior Developer", "Senior Dev", "Lead Dev", "Admin", "Ownership"].includes(user.rank);
-  const isAdmin = isOwner || isStaffRank;
+  const normalizedRank = user.rank === "Admin" ? "Director" : user.rank || "Starter";
+  const isOwner = Boolean(OWNER_EMAIL && normalizedEmail === OWNER_EMAIL) || normalizedRank === "Ownership";
+  const isAdmin = isOwner || STAFF_RANKS.includes(normalizedRank);
 
   return {
     token,
@@ -319,12 +331,12 @@ async function resolveAuth(req) {
       email: user.email,
       discord: user.discord || "",
       discordId: user.discordId || "",
-      rank: isOwner ? "Ownership" : user.rank || "Starter",
+      rank: isOwner ? "Ownership" : normalizedRank,
       botsOrdered: user.botsOrdered || 0,
       freeBotUsed: Boolean(user.freeBotUsed),
       banned: false
     },
-    rank: isOwner ? "Ownership" : user.rank || "Starter",
+    rank: isOwner ? "Ownership" : normalizedRank,
     isAdmin,
     canManage: isAdmin,
     isOwner,
@@ -661,7 +673,7 @@ app.post("/api/tickets", async (req, res) => {
       userName: dbUser.name,
       userEmail: dbUser.email,
       userDiscord: dbUser.discord || "",
-      userRank: dbUser.rank || "Starter",
+      userRank: dbUser.rank === "Admin" ? "Director" : dbUser.rank || "Starter",
       userBanned: Boolean(dbUser.banned),
       botType,
       priority,
@@ -828,7 +840,12 @@ app.get("/api/admin/users", async (req, res) => {
       .sort({ _id: -1 })
       .lean();
 
-    res.json({ users });
+    const normalizedUsers = users.map((u) => ({
+      ...u,
+      rank: u.rank === "Admin" ? "Director" : u.rank || "Starter"
+    }));
+
+    res.json({ users: normalizedUsers });
   } catch (err) {
     console.error("GET /api/admin/users fout:", err);
     res.status(500).json({ error: "Kon gebruikers niet laden." });
@@ -874,7 +891,8 @@ app.post("/api/admin/users/rank", async (req, res) => {
 
     const email = String(req.body.email || "").trim().toLowerCase();
     const requestedRank = String(req.body.rank || "Starter");
-    const finalRank = requestedRank === "AUTO" ? "Starter" : requestedRank;
+    const mappedRank = requestedRank === "Admin" ? "Director" : requestedRank;
+    const finalRank = mappedRank === "AUTO" ? "Starter" : mappedRank;
 
     if (!VALID_RANKS.includes(finalRank)) {
       return res.status(400).json({ error: "Ongeldige rang." });
