@@ -909,7 +909,7 @@
             </div>
             <div class="form-group" style="margin-bottom: 0;">
               <select id="adminRankSelect">
-                <option value="AUTO">Auto Rank (By Bot Count)</option>
+                <option value="AUTO">Default Rank (Starter)</option>
                 <option value="Starter">Starter</option>
                 <option value="Builder">Builder</option>
                 <option value="Pro Community">Pro Community</option>
@@ -1085,8 +1085,8 @@
           <p>No. We handle hosting for you so you don't have to worry about server setup or maintenance.</p>
         </details>
         <details class="faq-item">
-          <summary>Why do I have to sign in again when opening the page?</summary>
-          <p>Sessions are cleared on page load so every visit starts with a fresh login.</p>
+          <summary>Will I stay logged in when refreshing the page?</summary>
+          <p>Yes! Your session is saved securely in the database and browser cookie until you click Log Out or your account is banned.</p>
         </details>
         <details class="faq-item">
           <summary>When will Discord Login be available?</summary>
@@ -1127,7 +1127,7 @@
         <span class="pill cyan" style="padding: 2px 9px; font-size: 0.74rem;">Preferences</span>
       </div>
       <p class="cookie-banner-desc">
-        BotForge Studio uses preference cookies when accepted to remember your ticket filter. Sign-in is required on every fresh page load.
+        BotForge Studio uses a session cookie to keep you signed in and preference cookies when accepted to remember your ticket filter.
       </p>
     </div>
     <div class="cookie-actions">
@@ -1205,8 +1205,7 @@
       }
     }
 
-    deleteCookie(SESSION_COOKIE_NAME);
-    let sessionToken = "";
+    let sessionToken = getCookie(SESSION_COOKIE_NAME) || "";
 
     const appState = {
       authMode: "login",
@@ -1249,7 +1248,7 @@
     function setToken(token) {
       sessionToken = token || "";
       if (sessionToken) {
-        setCookie(SESSION_COOKIE_NAME, sessionToken, 1);
+        setCookie(SESSION_COOKIE_NAME, sessionToken, 30);
       } else {
         deleteCookie(SESSION_COOKIE_NAME);
       }
