@@ -3,6 +3,7 @@ const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const mongoose = require("mongoose");
+const { Resend } = require("resend");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -12,6 +13,10 @@ const LEAD_DEV_EMAIL = (process.env.LEAD_DEV_EMAIL || "dog.expert900@gmail.com")
 const LEAD_DEV_PASSWORD = process.env.LEAD_DEV_PASSWORD || "";
 const OWNER_EMAIL = (process.env.OWNER_EMAIL || "dionvantrimpont6@gmail.com").trim().toLowerCase();
 const OWNER_PASSWORD = process.env.OWNER_PASSWORD || "ownership 1234";
+
+const RESEND_API_KEY = (process.env.RESEND_API_KEY || "").trim();
+const MAIL_FROM = (process.env.MAIL_FROM || "BotForge Studio <onboarding@resend.dev>").trim();
+const resend = RESEND_API_KEY ? new Resend(RESEND_API_KEY) : null;
 
 const PUBLIC_HTML = path.join(__dirname, "public", "index.html");
 const ROOT_HTML = path.join(__dirname, "index.html");
@@ -63,6 +68,15 @@ const userSchema = new mongoose.Schema(
   { versionKey: false }
 );
 
+const sessionSchema = new mongoose.Schema(
+  {
+    token: { type: String, required: true, unique: true, index: true },
+    email: { type: String, required: true, lowercase: true, trim: true },
+    createdAt: { type: Date, default: Date.now, expires: 60 * 60 * 24 * 30 }
+  },
+  { versionKey: false }
+);
+
 const messageSchema = new mongoose.Schema(
   {
     id: String,
@@ -106,6 +120,7 @@ const stateSchema = new mongoose.Schema(
 );
 
 const UserModel = mongoose.model("User", userSchema);
+const SessionModel = mongoose.model("Session", sessionSchema);
 const TicketModel = mongoose.model("Ticket", ticketSchema);
 const StateModel = mongoose.model("AppState", stateSchema);
 
@@ -134,6 +149,49 @@ function defaultMaintenance() {
     reason: "Scheduled system & bot hosting maintenance.",
     updatedAt: ""
   };
+}
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+async function sendWelcomeEmail(user) {
+  if (!resend) {
+    console.log("Welcome email skipped: RESEND_API_KEY is not configured.");
+    return;
+  }
+
+  const safeName = escapeHtml(user.name);
+  const safeEmail = escapeHtml(user.email);
+
+  try {
+    await resend.emails.send({
+      from: MAIL_FROM,
+      to: user.email,
+      subject: "Welkom bij BotForge Studio — Je account is klaar!",
+      html: `
+        <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #111827; max-width: 560px; margin: 0 auto;">
+          <h2 style="margin-bottom: 8px;">Welkom bij BotForge Studio, ${safeName}!</h2>
+          <p>Je account (<strong>${safeEmail}</strong>) is succesvol aangemaakt.</p>
+          <p>Wat je nu kunt doen:</p>
+          <ul>
+            <li>Je <strong>eerste custom Discord-bot is gratis ($0.00)</strong>, extra bots zijn $1.00.</li>
+            <li>Wij regelen de hosting voor je bot.</li>
+            <li>Open een ticket in het portaal om je wensen door te geven.</li>
+          </ul>
+          <p style="color: #6b7280; font-size: 13px; margin-top: 24px;">BotForge Studio Team</p>
+        </div>
+      `,
+      text: `Welkom bij BotForge Studio, ${user.name}!\n\nJe account (${user.email}) is aangemaakt. Je eerste bot is $0.00, extra bots zijn $1.00 en wij regelen de hosting.`
+    });
+  } catch (err) {
+    console.error("Failed to send welcome email:", err.message);
+  }
 }
 
 async function ensureSeedData() {
@@ -236,21 +294,23 @@ function sanitizeUser(user) {
   };
 }
 
-const sessions = new Map();
-
-function revokeSessionsForEmail(email) {
+async function revokeSessionsForEmail(email) {
   const target = String(email || "").trim().toLowerCase();
-  for (const [token, sess] of sessions.entries()) {
-    if (sess.email && sess.email.toLowerCase() === target) {
-      sessions.delete(token);
-    }
-  }
+  if (!target) return;
+  await SessionModel.deleteMany({ email: target });
+}
+
+async function createSession({ email }) {
+  const token = crypto.randomBytes(24).toString("hex");
+  const cleanEmail = String(email || "").trim().toLowerCase();
+  await SessionModel.create({ token, email: cleanEmail });
+  return token;
 }
 
 async function parseSession(req) {
   const authHeader = req.headers.authorization || "";
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-  if (!token || !sessions.has(token)) {
+  if (!token) {
     return {
       token: null,
       user: null,
@@ -264,13 +324,27 @@ async function parseSession(req) {
     };
   }
 
-  const sess = sessions.get(token);
+  const sess = await SessionModel.findOne({ token }).lean();
+  if (!sess) {
+    return {
+      token: null,
+      user: null,
+      rank: RANKS.STARTER,
+      isStaff: false,
+      canManage: false,
+      isAdmin: false,
+      isOwner: false,
+      banned: false,
+      banReason: ""
+    };
+  }
+
   const user = sess.email
     ? await UserModel.findOne({ email: sess.email.toLowerCase() }).lean()
     : null;
 
   if (!user) {
-    sessions.delete(token);
+    await SessionModel.deleteOne({ token });
     return {
       token: null,
       user: null,
@@ -285,7 +359,7 @@ async function parseSession(req) {
   }
 
   if (user.banned) {
-    sessions.delete(token);
+    await SessionModel.deleteOne({ token });
     return {
       token: null,
       user: null,
@@ -314,14 +388,6 @@ async function parseSession(req) {
     banned: false,
     banReason: ""
   };
-}
-
-function createSession({ email }) {
-  const token = crypto.randomBytes(24).toString("hex");
-  sessions.set(token, {
-    email: String(email || "").trim().toLowerCase()
-  });
-  return token;
 }
 
 app.use((req, res, next) => {
@@ -382,10 +448,12 @@ app.post("/api/auth/register", async (req, res) => {
     createdAt: nowLabel()
   });
 
+  await sendWelcomeEmail(newUser);
+
   const resolved = resolveRank(newUser);
   const staff = isStaffRank(resolved);
   const owner = isOwnerUser(newUser);
-  const token = createSession({ email: newUser.email });
+  const token = await createSession({ email: newUser.email });
 
   res.status(201).json({
     token,
@@ -423,7 +491,7 @@ app.post("/api/auth/login", async (req, res) => {
   const resolved = resolveRank(found);
   const staff = isStaffRank(resolved);
   const owner = isOwnerUser(found);
-  const token = createSession({ email: found.email });
+  const token = await createSession({ email: found.email });
 
   res.json({
     token,
@@ -439,7 +507,7 @@ app.post("/api/auth/login", async (req, res) => {
 app.post("/api/auth/logout", async (req, res) => {
   const ctx = await parseSession(req);
   if (ctx.token) {
-    sessions.delete(ctx.token);
+    await SessionModel.deleteOne({ token: ctx.token });
   }
   res.json({ ok: true });
 });
@@ -483,7 +551,7 @@ app.post("/api/admin/login", async (req, res) => {
     if (!leadUser || leadUser.banned) {
       return res.status(403).json({ error: "Lead Dev account unavailable." });
     }
-    const token = createSession({ email: leadUser.email });
+    const token = await createSession({ email: leadUser.email });
     return res.json({
       token,
       user: sanitizeUser(leadUser),
@@ -583,7 +651,7 @@ app.post("/api/admin/users/ban", async (req, res) => {
   }
 
   if (banned) {
-    revokeSessionsForEmail(targetEmail);
+    await revokeSessionsForEmail(targetEmail);
   }
 
   res.json({ user: sanitizeUser(updated) });
@@ -640,6 +708,7 @@ app.post("/api/admin/reset-data", async (req, res) => {
 
   await Promise.all([
     UserModel.deleteMany({ email: { $ne: OWNER_EMAIL } }),
+    SessionModel.deleteMany({ email: { $ne: OWNER_EMAIL } }),
     TicketModel.deleteMany({}),
     StateModel.findOneAndUpdate(
       { key: "global" },
