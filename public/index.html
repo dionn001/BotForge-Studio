@@ -45,9 +45,7 @@
       font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
-    html {
-      scroll-behavior: smooth;
-    }
+    html { scroll-behavior: smooth; }
 
     body {
       background:
@@ -59,15 +57,12 @@
       min-height: 100vh;
     }
 
-    a {
-      color: inherit;
-      text-decoration: none;
-    }
+    a { color: inherit; text-decoration: none; }
 
     .app-shell {
       max-width: 1220px;
       margin: 0 auto;
-      padding: 20px 18px 80px;
+      padding: 20px 18px 110px;
     }
 
     .topbar {
@@ -88,11 +83,7 @@
       margin-bottom: 24px;
     }
 
-    .brand-group {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
+    .brand-group { display: flex; align-items: center; gap: 12px; }
 
     .brand-logo {
       width: 38px;
@@ -106,26 +97,11 @@
       color: #fff;
     }
 
-    .brand-title {
-      font-size: 1.2rem;
-      font-weight: 800;
-    }
+    .brand-title { font-size: 1.2rem; font-weight: 800; }
+    .brand-title span { color: #818cf8; }
+    .brand-sub { font-size: 0.75rem; color: var(--muted); }
 
-    .brand-title span {
-      color: #818cf8;
-    }
-
-    .brand-sub {
-      font-size: 0.75rem;
-      color: var(--muted);
-    }
-
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
+    .nav-links { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
     .nav-link {
       padding: 7px 12px;
@@ -135,17 +111,9 @@
       color: var(--text-soft);
     }
 
-    .nav-link:hover {
-      background: var(--surface-2);
-      color: #fff;
-    }
+    .nav-link:hover { background: var(--surface-2); color: #fff; }
 
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
     .btn {
       display: inline-flex;
@@ -161,58 +129,18 @@
       transition: 0.15s ease;
     }
 
-    .btn:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-sm { padding: 6px 11px; font-size: 0.82rem; border-radius: 8px; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+    .btn-secondary:hover:not(:disabled) { background: var(--surface-3); border-color: var(--border-strong); }
+    .btn-success { background: var(--success); color: #04240f; }
+    .btn-warning { background: var(--warning); color: #141106; }
+    .btn-danger { background: var(--danger-soft); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+    .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.25); }
 
-    .btn-sm {
-      padding: 6px 11px;
-      font-size: 0.82rem;
-      border-radius: 8px;
-    }
-
-    .btn-primary {
-      background: var(--primary);
-      color: #fff;
-    }
-
-    .btn-primary:hover:not(:disabled) {
-      background: var(--primary-hover);
-    }
-
-    .btn-secondary {
-      background: var(--surface-2);
-      color: var(--text);
-      border-color: var(--border);
-    }
-
-    .btn-secondary:hover:not(:disabled) {
-      background: var(--surface-3);
-      border-color: var(--border-strong);
-    }
-
-    .btn-success {
-      background: var(--success);
-      color: #04240f;
-    }
-
-    .btn-warning {
-      background: var(--warning);
-      color: #141106;
-    }
-
-    .btn-danger {
-      background: var(--danger-soft);
-      color: #fca5a5;
-      border-color: rgba(239, 68, 68, 0.35);
-    }
-
-    .pill-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 10px; }
 
     .pill {
       display: inline-flex;
@@ -227,28 +155,19 @@
       color: var(--text-soft);
     }
 
-    .pill.free {
-      background: var(--success-soft);
-      border-color: rgba(34, 197, 94, 0.4);
-      color: #86efac;
-    }
+    .pill.free { background: var(--success-soft); border-color: rgba(34, 197, 94, 0.4); color: #86efac; }
+    .pill.host { background: var(--primary-soft); border-color: rgba(88, 101, 242, 0.45); color: #c7d2fe; }
+    .pill.cyan { background: var(--cyan-soft); border-color: rgba(6, 182, 212, 0.4); color: #a5f3fc; }
+    .pill.warn { background: var(--warning-soft); border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
+    .pill.banned { background: var(--danger-soft); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
 
-    .pill.host {
-      background: var(--primary-soft);
-      border-color: rgba(88, 101, 242, 0.45);
-      color: #c7d2fe;
-    }
-
-    .pill.cyan {
-      background: var(--cyan-soft);
-      border-color: rgba(6, 182, 212, 0.4);
-      color: #a5f3fc;
-    }
-
-    .pill.warn {
-      background: var(--warning-soft);
-      border-color: rgba(245, 158, 11, 0.45);
-      color: #fcd34d;
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+      display: inline-block;
     }
 
     .rank-badge {
@@ -287,16 +206,8 @@
       margin-bottom: 24px;
     }
 
-    .hero h1 {
-      font-size: 2.05rem;
-      line-height: 1.2;
-      margin-bottom: 12px;
-    }
-
-    .hero p {
-      color: var(--text-soft);
-      margin-bottom: 18px;
-    }
+    .hero h1 { font-size: 2.05rem; line-height: 1.2; margin-bottom: 12px; }
+    .hero p { color: var(--text-soft); margin-bottom: 18px; }
 
     .hero-highlight-card {
       background: var(--surface);
@@ -319,15 +230,8 @@
       border: 1px solid var(--border);
     }
 
-    .price-num {
-      font-size: 1.35rem;
-      font-weight: 800;
-      color: #fff;
-    }
-
-    .price-num.free-txt {
-      color: #86efac;
-    }
+    .price-num { font-size: 1.35rem; font-weight: 800; color: #fff; }
+    .price-num.free-txt { color: #86efac; }
 
     .card {
       background: var(--surface);
@@ -347,23 +251,16 @@
       margin-bottom: 16px;
     }
 
-    .card h2 {
-      font-size: 1.25rem;
-    }
+    .card h2 { font-size: 1.25rem; }
+    .card-desc { color: var(--muted); font-size: 0.92rem; margin-bottom: 16px; }
 
-    .card-desc {
-      color: var(--muted);
-      font-size: 0.92rem;
-      margin-bottom: 16px;
-    }
-
-    .ranks-grid, .presets-grid, .steps-grid {
+    .presets-grid, .steps-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
       gap: 12px;
     }
 
-    .rank-card, .preset-card, .step-box {
+    .preset-card, .step-box {
       background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
@@ -374,24 +271,8 @@
       gap: 8px;
     }
 
-    .rank-card-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .rank-req {
-      font-size: 0.76rem;
-      color: var(--muted);
-      font-weight: 600;
-    }
-
-    .rank-perk, .preset-text {
-      font-size: 0.85rem;
-      color: var(--text-soft);
-    }
+    .preset-title { font-weight: 700; margin-bottom: 4px; }
+    .preset-text { font-size: 0.85rem; color: var(--text-soft); }
 
     .step-num {
       display: inline-block;
@@ -405,12 +286,7 @@
       margin-bottom: 6px;
     }
 
-    .tabs {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
-      flex-wrap: wrap;
-    }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
 
     .tab-btn {
       padding: 8px 15px;
@@ -423,11 +299,7 @@
       cursor: pointer;
     }
 
-    .tab-btn.active {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
     .form-grid-2 {
       display: grid;
@@ -435,9 +307,7 @@
       gap: 12px;
     }
 
-    .form-group {
-      margin-bottom: 14px;
-    }
+    .form-group { margin-bottom: 14px; }
 
     label {
       display: block;
@@ -457,10 +327,7 @@
       font-size: 0.94rem;
     }
 
-    textarea {
-      min-height: 92px;
-      resize: vertical;
-    }
+    textarea { min-height: 92px; resize: vertical; }
 
     .discord-coming-soon {
       width: 100%;
@@ -516,46 +383,28 @@
       padding: 14px;
     }
 
-    .stat-val {
-      font-size: 1.45rem;
-      font-weight: 800;
-      color: #fff;
-    }
-
-    .stat-lbl {
-      font-size: 0.82rem;
-      color: var(--muted);
-    }
+    .stat-val { font-size: 1.45rem; font-weight: 800; color: #fff; }
+    .stat-lbl { font-size: 0.82rem; color: var(--muted); }
 
     .admin-subgrid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
       gap: 14px;
       margin-top: 12px;
     }
 
-    .users-table-wrap {
-      overflow-x: auto;
-      margin-top: 14px;
-    }
+    .users-table-wrap { overflow-x: auto; margin-top: 14px; }
 
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.88rem;
-    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
 
     th, td {
       text-align: left;
       padding: 10px 12px;
       border-bottom: 1px solid var(--border);
+      vertical-align: middle;
     }
 
-    th {
-      color: var(--muted);
-      font-size: 0.78rem;
-      text-transform: uppercase;
-    }
+    th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
 
     .toolbar {
       display: flex;
@@ -566,11 +415,7 @@
       margin-bottom: 16px;
     }
 
-    .filter-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
+    .filter-row { display: flex; flex-wrap: wrap; gap: 6px; }
 
     .filter-btn {
       padding: 6px 12px;
@@ -583,16 +428,9 @@
       cursor: pointer;
     }
 
-    .filter-btn.active {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-    }
+    .filter-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-    .tickets-stack {
-      display: grid;
-      gap: 14px;
-    }
+    .tickets-stack { display: grid; gap: 14px; }
 
     .ticket-card {
       background: var(--surface-2);
@@ -610,11 +448,7 @@
       margin-bottom: 8px;
     }
 
-    .ticket-meta {
-      font-size: 0.84rem;
-      color: var(--muted);
-      margin-bottom: 10px;
-    }
+    .ticket-meta { font-size: 0.84rem; color: var(--muted); margin-bottom: 10px; }
 
     .status-badge {
       padding: 4px 10px;
@@ -673,18 +507,9 @@
       background: rgba(88, 101, 242, 0.13);
     }
 
-    .chat-msg-head {
-      font-size: 0.76rem;
-      color: var(--muted);
-      margin-bottom: 3px;
-    }
+    .chat-msg-head { font-size: 0.76rem; color: var(--muted); margin-bottom: 3px; }
 
-    .quick-replies {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
+    .quick-replies { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 
     .quick-chip {
       padding: 4px 9px;
@@ -703,10 +528,7 @@
       border-top: 1px dashed var(--border-strong);
     }
 
-    .faq-list {
-      display: grid;
-      gap: 10px;
-    }
+    .faq-list { display: grid; gap: 10px; }
 
     details.faq-item {
       background: var(--surface-2);
@@ -715,23 +537,10 @@
       padding: 13px 16px;
     }
 
-    details.faq-item summary {
-      font-weight: 700;
-      cursor: pointer;
-      list-style: none;
-    }
+    details.faq-item summary { font-weight: 700; cursor: pointer; list-style: none; }
+    details.faq-item p { margin-top: 8px; color: var(--muted); font-size: 0.9rem; }
 
-    details.faq-item p {
-      margin-top: 8px;
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
-
-    .feedback {
-      margin-top: 10px;
-      font-size: 0.88rem;
-      font-weight: 700;
-    }
+    .feedback { margin-top: 10px; font-size: 0.88rem; font-weight: 700; }
 
     .modal-backdrop {
       position: fixed;
@@ -744,9 +553,7 @@
       z-index: 60;
     }
 
-    .modal-backdrop.open {
-      display: flex;
-    }
+    .modal-backdrop.open { display: flex; }
 
     .modal-card {
       width: 100%;
@@ -758,6 +565,32 @@
       box-shadow: var(--shadow);
     }
 
+    .cookie-banner {
+      position: fixed;
+      left: 16px;
+      right: 16px;
+      bottom: 16px;
+      z-index: 70;
+      max-width: 980px;
+      margin: 0 auto;
+      background: rgba(20, 24, 36, 0.96);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .cookie-banner-text { flex: 1 1 320px; }
+    .cookie-banner-title { font-weight: 800; font-size: 0.98rem; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+    .cookie-banner-desc { font-size: 0.84rem; color: var(--text-soft); }
+    .cookie-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
     footer {
       text-align: center;
       color: var(--muted);
@@ -767,17 +600,20 @@
       border-top: 1px solid var(--border);
     }
 
-    .hidden {
-      display: none !important;
+    .footer-link {
+      color: #a5b4fc;
+      text-decoration: underline;
+      cursor: pointer;
+      background: none;
+      border: none;
+      font-size: inherit;
     }
 
+    .hidden { display: none !important; }
+
     @media (max-width: 820px) {
-      .hero {
-        grid-template-columns: 1fr;
-      }
-      .hero h1 {
-        font-size: 1.65rem;
-      }
+      .hero { grid-template-columns: 1fr; }
+      .hero h1 { font-size: 1.65rem; }
     }
   </style>
 </head>
@@ -788,12 +624,11 @@
         <div class="brand-logo">BF</div>
         <div>
           <div class="brand-title">Bot<span>Forge</span> Studio</div>
-          <div class="brand-sub">Custom Discord Bots • Ranks & Managed Hosting</div>
+          <div class="brand-sub">Custom Discord Bots • Managed Hosting</div>
         </div>
       </div>
 
       <nav class="nav-links" aria-label="Primary Navigation">
-        <a class="nav-link" href="#ranksSection">Ranks</a>
         <a class="nav-link" href="#presetsSection">Bot Presets</a>
         <a class="nav-link" href="#howItWorksSection">How It Works</a>
         <a class="nav-link" href="#portalAnchor">Tickets</a>
@@ -801,8 +636,8 @@
       </nav>
 
       <div class="header-actions">
-        <span id="adminIndicator" class="pill warn hidden">Admin / Owner Mode Active</span>
-        <button id="adminBtn" class="btn btn-warning btn-sm" type="button">Admin Login</button>
+        <span id="adminIndicator" class="pill warn hidden">Staff Mode Active</span>
+        <button id="adminBtn" class="btn btn-warning btn-sm" type="button">Staff Login</button>
         <button id="logoutBtn" class="btn btn-secondary btn-sm hidden" type="button">Log Out</button>
       </div>
     </header>
@@ -813,17 +648,15 @@
           <span class="pill free">1st Bot Free ($0.00)</span>
           <span class="pill cyan">Extra Bots: $1.00</span>
           <span class="pill host">We Host Everything For You</span>
-          <span class="rank-badge rank-ownership">10 Ranks + Ownership</span>
         </div>
         <h1>World-Class Custom Discord Bots. Zero Hosting Stress.</h1>
         <p>
           Tell us what you need for your Discord community. Your <strong>first bot is 100% free ($0.00)</strong>,
-          every extra bot after that is just <strong>$1.00</strong>, <strong>we handle the hosting</strong>, and accounts
-          carry dedicated <strong>client & staff ranks</strong>.
+          every extra bot after that is just <strong>$1.00</strong>, and <strong>we handle the hosting</strong> for you.
         </p>
         <div class="pill-row">
           <a href="#portalAnchor" class="btn btn-primary">Open a Ticket Now</a>
-          <a href="#ranksSection" class="btn btn-secondary">Explore All Ranks</a>
+          <a href="#presetsSection" class="btn btn-secondary">Browse Bot Presets</a>
         </div>
       </div>
 
@@ -851,62 +684,7 @@
         </div>
 
         <div style="font-size: 0.82rem; color: var(--muted); padding-top: 8px; border-top: 1px solid var(--border);">
-          Includes custom commands, rank badges, live ticket chat, and managed hosting.
-        </div>
-      </div>
-    </section>
-
-    <section id="ranksSection" class="card">
-      <div class="card-header">
-        <h2>Platform Ranks (Clients & Staff)</h2>
-        <span class="rank-badge rank-lead-dev">Email Rank Assignment</span>
-      </div>
-      <p class="card-desc">
-        Clients progress automatically or receive VIP/Partner ranks, while team members can be ranked by email across
-        <strong>Support</strong>, <strong>Junior Developer</strong>, <strong>Senior Dev</strong>, <strong>Lead Dev</strong>,
-        <strong>Admin</strong>, and <strong>Ownership</strong>.
-      </p>
-
-      <div class="ranks-grid">
-        <div class="rank-card">
-          <div class="rank-card-top"><span class="rank-badge rank-starter">Starter</span><span class="rank-req">0 Bots</span></div>
-          <p class="rank-perk">New member account ready to claim a free ($0.00) first bot with hosting included.</p>
-        </div>
-        <div class="rank-card">
-          <div class="rank-card-top"><span class="rank-badge rank-builder">Builder</span><span class="rank-req">1–2 Bots</span></div>
-          <p class="rank-perk">Active server owner with hosted bots; extra bots cost $1.00 each.</p>
-        </div>
-        <div class="rank-card">
-          <div class="rank-card-top"><span class="rank-badge rank-pro">Pro Community</span><span class="rank-req">3+ Bots</span></div>
-          <p class="rank-perk">Multi-bot community builder with active hosted bots and $1.00 extra bots.</p>
-        </div>
-        <div class="rank-card">
-          <div class="rank-card-top"><span class="rank-badge rank-vip">VIP Partner</span><span class="rank-req">By Email</span></div>
-          <p class="rank-perk">Special partner rank for featured servers and trusted collaborators.</p>
-        </div>
-        <div class="rank-card">
-          <div class="rank-card-top"><span class="rank-badge rank-support">Support</span><span class="rank-req">Staff</span></div>
-          <p class="rank-perk">Assists users in tickets, gathers requirements, and guides server owners.</p>
-        </div>
-        <div class="rank-card">
-          <div class="rank-card-top"><span class="rank-badge rank-junior-dev">Junior Developer</span><span class="rank-req">Dev</span></div>
-          <p class="rank-perk">Builds custom Discord bot features, slash commands, and standard modules.</p>
-        </div>
-        <div class="rank-card">
-          <div class="rank-card-top"><span class="rank-badge rank-senior-dev">Senior Dev</span><span class="rank-req">Dev</span></div>
-          <p class="rank-perk">Handles complex bot logic, debugging, stability, and hosting optimization.</p>
-        </div>
-        <div class="rank-card">
-          <div class="rank-card-top"><span class="rank-badge rank-lead-dev">Lead Dev</span><span class="rank-req">Dev Lead</span></div>
-          <p class="rank-perk">Leads bot architecture, code standards, and technical delivery.</p>
-        </div>
-        <div class="rank-card">
-          <div class="rank-card-top"><span class="rank-badge rank-admin">Admin</span><span class="rank-req">Management</span></div>
-          <p class="rank-perk">Manages tickets, user ranks, hosting status, and platform operations.</p>
-        </div>
-        <div class="rank-card">
-          <div class="rank-card-top"><span class="rank-badge rank-ownership">Ownership</span><span class="rank-req">Owner</span></div>
-          <p class="rank-perk">Full platform ownership and final authority over BotForge Studio.</p>
+          Includes custom commands, live ticket chat, and managed hosting.
         </div>
       </div>
     </section>
@@ -964,8 +742,8 @@
         </div>
         <div class="step-box">
           <div class="step-num">STEP 3</div>
-          <div style="font-weight: 700; margin-bottom: 4px;">We Build, Host & Rank</div>
-          <p style="font-size: 0.86rem; color: var(--muted);">We host your bot for you and assign or upgrade account ranks.</p>
+          <div style="font-weight: 700; margin-bottom: 4px;">We Build & Host Your Bot</div>
+          <p style="font-size: 0.86rem; color: var(--muted);">We build your bot and keep it hosted for you without server setup.</p>
         </div>
         <div class="step-box">
           <div class="step-num">STEP 4</div>
@@ -982,7 +760,7 @@
         <h2>Account Login or Sign Up</h2>
         <span class="pill free">1st Bot Free ($0.00)</span>
       </div>
-      <p class="card-desc">Sign in or create an account with your email address to access tickets, ranks, and chat.</p>
+      <p class="card-desc">Sign in or create an account with your email address to access tickets and live chat.</p>
 
       <div class="tabs">
         <button id="loginTabBtn" class="tab-btn active" type="button">Log In</button>
@@ -1023,10 +801,10 @@
     <section id="adminSection" class="card hidden">
       <div class="card-header">
         <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-          <h2 style="margin: 0;">Admin & Ownership Control Panel</h2>
+          <h2 style="margin: 0;">Staff & Ownership Control Panel</h2>
           <span id="panelAuthorityBadge" class="rank-badge rank-ownership">Ownership</span>
         </div>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <div id="ownerTopActions" style="display: flex; gap: 8px; flex-wrap: wrap;">
           <button id="exportDataBtn" class="btn btn-secondary btn-sm" type="button">Export JSON Backup</button>
           <button id="clearAllDataBtn" class="btn btn-danger btn-sm" type="button">Reset All Data</button>
         </div>
@@ -1040,11 +818,11 @@
         <div class="stat-card"><div id="statTotalUsers" class="stat-val">0</div><div class="stat-lbl">Registered Users</div></div>
       </div>
 
-      <div class="admin-subgrid">
+      <div id="ownerControlsGrid" class="admin-subgrid hidden">
         <div class="admin-box">
-          <div style="font-weight: 700; margin-bottom: 8px;">Assign Rank & Free Bot by Email</div>
+          <div style="font-weight: 700; margin-bottom: 8px;">Assign Rank & Free Bot by Email (Owner Only)</div>
           <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 10px;">
-            Enter any user's <strong>email address</strong> to assign a rank and manage free-bot eligibility.
+            Only <strong>Ownership</strong> can assign ranks or change free-bot eligibility by email.
           </p>
           <div class="form-grid-2" style="margin-bottom: 8px;">
             <div class="form-group" style="margin-bottom: 0;">
@@ -1075,15 +853,28 @@
         </div>
 
         <div class="admin-box">
-          <div style="font-weight: 700; margin-bottom: 8px;">Managed Hosting & Delivery</div>
-          <p style="font-size: 0.84rem; color: var(--muted); line-height: 1.55;">
-            All bots ordered on BotForge Studio are hosted by our team. Set a ticket to <strong>Delivered</strong> and paste the bot invite URL once live.
+          <div style="font-weight: 700; margin-bottom: 8px;">Ban or Unban Users by Email (Owner Only)</div>
+          <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 10px;">
+            Banned accounts are logged out immediately and blocked from logging in or opening tickets.
           </p>
+          <div class="form-grid-2" style="margin-bottom: 8px;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <input id="banTargetEmail" type="email" placeholder="user@example.com" />
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <input id="banReasonInput" type="text" placeholder="Ban reason (optional)" />
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button id="banUserBtn" class="btn btn-danger btn-sm" type="button">Ban User</button>
+            <button id="unbanUserBtn" class="btn btn-success btn-sm" type="button">Unban User</button>
+          </div>
+          <div id="banActionFeedback" class="feedback"></div>
         </div>
       </div>
 
       <div class="users-table-wrap">
-        <div style="font-weight: 700; margin-bottom: 6px;">Registered Accounts & Ranks</div>
+        <div style="font-weight: 700; margin-bottom: 6px;">Registered Accounts, Ranks & Ban Status</div>
         <table>
           <thead>
             <tr>
@@ -1092,7 +883,9 @@
               <th>Rank</th>
               <th>Discord</th>
               <th>Bots</th>
-              <th>Free Bot Used</th>
+              <th>Free Bot</th>
+              <th>Status</th>
+              <th>Moderation</th>
             </tr>
           </thead>
           <tbody id="adminUsersTableBody"></tbody>
@@ -1181,7 +974,10 @@
       <div class="card">
         <div class="card-header">
           <h2 id="ticketsSectionTitle">Your Tickets</h2>
-          <span class="pill cyan">Live Ticket Chat</span>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <span class="pill cyan"><span class="live-dot"></span> Live Auto-Sync (3s)</span>
+            <button id="manualRefreshBtn" class="btn btn-secondary btn-sm" type="button">Refresh Now</button>
+          </div>
         </div>
 
         <div class="toolbar">
@@ -1210,8 +1006,8 @@
           <p>No. We handle hosting for you so you don't have to worry about server setup or maintenance.</p>
         </details>
         <details class="faq-item">
-          <summary>What ranks exist on BotForge Studio?</summary>
-          <p>Starter, Builder, Pro Community, VIP Partner, Support, Junior Developer, Senior Dev, Lead Dev, Admin, and Ownership.</p>
+          <summary>Why do I have to sign in again when opening the page?</summary>
+          <p>Sessions are cleared on page load so every visit starts with a fresh login.</p>
         </details>
         <details class="faq-item">
           <summary>When will Discord Login be available?</summary>
@@ -1221,20 +1017,39 @@
     </section>
 
     <footer>
-      BotForge Studio • Custom Discord Bots • Ranks & 1st Bot Free, $1.00 Extra • Hosting Managed by Us
+      BotForge Studio • Custom Discord Bots • 1st Bot Free, $1.00 Extra • Hosting Managed by Us •
+      <button id="openCookieSettingsBtn" class="footer-link" type="button">Cookie Settings</button>
     </footer>
   </div>
 
+  <!-- Cookie Consent Banner -->
+  <div id="cookieBanner" class="cookie-banner hidden" role="dialog" aria-label="Cookie Preferences">
+    <div class="cookie-banner-text">
+      <div class="cookie-banner-title">
+        <span>We use cookies</span>
+        <span class="pill cyan" style="padding: 2px 9px; font-size: 0.74rem;">Preferences</span>
+      </div>
+      <p class="cookie-banner-desc">
+        BotForge Studio uses preference cookies when accepted to remember your ticket filter. Sign-in is required on every fresh page load.
+      </p>
+    </div>
+    <div class="cookie-actions">
+      <button id="cookieEssentialBtn" class="btn btn-secondary btn-sm" type="button">Essential Only</button>
+      <button id="cookieAcceptAllBtn" class="btn btn-primary btn-sm" type="button">Accept All Cookies</button>
+    </div>
+  </div>
+
+  <!-- Staff Auth Modal -->
   <div id="adminModal" class="modal-backdrop" aria-hidden="true">
     <div class="modal-card">
-      <h2 style="margin-bottom: 8px;">Admin / Owner Authentication</h2>
+      <h2 style="margin-bottom: 8px;">Staff Authentication</h2>
       <p style="color: var(--muted); font-size: 0.88rem; margin-bottom: 14px;">
-        Enter your admin password or Ownership password to unlock the control panel.
+        Owner rank is granted only via email login. Enter Lead Dev password below if applicable.
       </p>
       <form id="adminAuthForm">
         <div class="form-group">
-          <label for="adminPassInput">Password</label>
-          <input id="adminPassInput" type="password" required placeholder="Enter admin or owner password" />
+          <label for="adminPassInput">Lead Dev Password</label>
+          <input id="adminPassInput" type="password" required placeholder="Enter password" />
         </div>
         <div style="display: flex; gap: 8px; justify-content: flex-end;">
           <button id="cancelAdminBtn" class="btn btn-secondary" type="button">Cancel</button>
@@ -1246,24 +1061,73 @@
   </div>
 
   <script>
-    const TOKEN_KEY = "botforge_session_token_v1";
+    const SESSION_COOKIE_NAME = "botforge_session";
+    const CONSENT_COOKIE_NAME = "botforge_cookie_consent";
+    const FILTER_COOKIE_NAME = "botforge_ticket_filter";
+    const LIVE_POLL_INTERVAL_MS = 3000;
+
     const QUICK_REPLIES = [
       "We received your ticket and started building your bot! Hosting is handled by us.",
       "Your bot is now hosted and ready. Use the invite link above to add it to your server!",
       "Could you share a bit more detail about the exact commands or roles you want?"
     ];
 
+    function setCookie(name, value, days = 30) {
+      const expires = new Date(Date.now() + days * 86400 * 1000).toUTCString();
+      const secureFlag = location.protocol === "https:" ? "; Secure" : "";
+      document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax${secureFlag}`;
+    }
+
+    function getCookie(name) {
+      const target = encodeURIComponent(name) + "=";
+      const parts = document.cookie.split(";");
+      for (let i = 0; i < parts.length; i++) {
+        const c = parts[i].trim();
+        if (c.indexOf(target) === 0) {
+          return decodeURIComponent(c.substring(target.length));
+        }
+      }
+      return "";
+    }
+
+    function deleteCookie(name) {
+      document.cookie = `${encodeURIComponent(name)}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax`;
+    }
+
+    function getCookieConsent() {
+      return getCookie(CONSENT_COOKIE_NAME);
+    }
+
+    function initCookieBanner() {
+      const consent = getCookieConsent();
+      const banner = document.getElementById("cookieBanner");
+      if (!consent) {
+        banner.classList.remove("hidden");
+      } else {
+        banner.classList.add("hidden");
+      }
+    }
+
+    // Always force a fresh sign-in on initial page load
+    deleteCookie(SESSION_COOKIE_NAME);
+    let sessionToken = "";
+
     const appState = {
       authMode: "login",
-      statusFilter: "All",
+      statusFilter: getCookie(FILTER_COOKIE_NAME) || "All",
       searchTerm: "",
       profileEditing: false,
       user: null,
+      rank: "Starter",
       isAdmin: false,
+      canManage: false,
       isOwner: false,
       tickets: [],
       adminUsers: []
     };
+
+    let lastTicketsSnapshot = "";
+    let isPolling = false;
 
     const el = (id) => document.getElementById(id);
 
@@ -1277,16 +1141,33 @@
     }
 
     function getToken() {
-      return localStorage.getItem(TOKEN_KEY) || "";
+      return sessionToken || "";
     }
 
     function setToken(token) {
-      if (token) {
-        localStorage.setItem(TOKEN_KEY, token);
+      sessionToken = token || "";
+      if (sessionToken) {
+        setCookie(SESSION_COOKIE_NAME, sessionToken, 1);
       } else {
-        localStorage.removeItem(TOKEN_KEY);
+        deleteCookie(SESSION_COOKIE_NAME);
       }
     }
+
+    el("cookieAcceptAllBtn").addEventListener("click", () => {
+      setCookie(CONSENT_COOKIE_NAME, "all", 180);
+      setCookie(FILTER_COOKIE_NAME, appState.statusFilter, 180);
+      el("cookieBanner").classList.add("hidden");
+    });
+
+    el("cookieEssentialBtn").addEventListener("click", () => {
+      setCookie(CONSENT_COOKIE_NAME, "essential", 180);
+      deleteCookie(FILTER_COOKIE_NAME);
+      el("cookieBanner").classList.add("hidden");
+    });
+
+    el("openCookieSettingsBtn").addEventListener("click", () => {
+      el("cookieBanner").classList.remove("hidden");
+    });
 
     async function apiRequest(url, options = {}) {
       const headers = { ...(options.headers || {}) };
@@ -1370,7 +1251,7 @@
           });
           setToken(data.token);
           el("authForm").reset();
-          await refreshAll();
+          await refreshAll(true);
         } else {
           const data = await apiRequest("/api/auth/login", {
             method: "POST",
@@ -1381,7 +1262,7 @@
           });
           setToken(data.token);
           el("authForm").reset();
-          await refreshAll();
+          await refreshAll(true);
         }
       } catch (err) {
         el("authFeedback").style.color = "#fca5a5";
@@ -1395,7 +1276,7 @@
       } catch {}
       setToken("");
       appState.profileEditing = false;
-      await refreshAll();
+      await refreshAll(true);
     });
 
     el("toggleProfileEditBtn").addEventListener("click", () => {
@@ -1424,7 +1305,7 @@
         });
         appState.profileEditing = false;
         el("profileForm").classList.add("hidden");
-        await refreshAll();
+        await refreshAll(true);
       } catch (err) {
         el("profileFeedback").style.color = "#fca5a5";
         el("profileFeedback").textContent = err.message;
@@ -1433,16 +1314,7 @@
 
     el("adminBtn").addEventListener("click", async () => {
       if (appState.isAdmin) {
-        if (appState.isOwner) {
-          el("adminSection").scrollIntoView({ behavior: "smooth", block: "start" });
-          return;
-        }
-        try {
-          await apiRequest("/api/admin/logout", { method: "POST" });
-          await refreshAll();
-        } catch (err) {
-          alert(err.message);
-        }
+        el("adminSection").scrollIntoView({ behavior: "smooth", block: "start" });
       } else {
         el("adminPassInput").value = "";
         el("adminModalFeedback").textContent = "";
@@ -1467,7 +1339,7 @@
           setToken(data.token);
         }
         el("adminModal").classList.remove("open");
-        await refreshAll();
+        await refreshAll(true);
       } catch (err) {
         el("adminModalFeedback").textContent = err.message;
       }
@@ -1482,8 +1354,8 @@
           body: JSON.stringify({ email, rank })
         });
         el("adminActionFeedback").style.color = "#86efac";
-        el("adminActionFeedback").textContent = `Updated ${data.user.email} rank to ${data.user.rank}.`;
-        await refreshAll();
+        el("adminActionFeedback").textContent = `Saved ${data.user.email} rank as ${data.user.rank}.`;
+        await refreshAll(true);
       } catch (err) {
         el("adminActionFeedback").style.color = "#fca5a5";
         el("adminActionFeedback").textContent = err.message;
@@ -1498,8 +1370,8 @@
           body: JSON.stringify({ email, freeBotUsed })
         });
         el("adminActionFeedback").style.color = "#86efac";
-        el("adminActionFeedback").textContent = `Updated free-bot status for ${data.user.email}.`;
-        await refreshAll();
+        el("adminActionFeedback").textContent = `Saved free-bot status for ${data.user.email}.`;
+        await refreshAll(true);
       } catch (err) {
         el("adminActionFeedback").style.color = "#fca5a5";
         el("adminActionFeedback").textContent = err.message;
@@ -1508,6 +1380,44 @@
 
     el("grantFreeBtn").addEventListener("click", () => updateFreeBotEligibility(false));
     el("markFreeUsedBtn").addEventListener("click", () => updateFreeBotEligibility(true));
+
+    async function toggleUserBan(email, banned, reason = "") {
+      try {
+        const data = await apiRequest("/api/admin/users/ban", {
+          method: "POST",
+          body: JSON.stringify({ email, banned, reason })
+        });
+        el("banActionFeedback").style.color = "#86efac";
+        el("banActionFeedback").textContent = banned
+          ? `Banned ${data.user.email}.`
+          : `Unbanned ${data.user.email}.`;
+        await refreshAll(true);
+      } catch (err) {
+        el("banActionFeedback").style.color = "#fca5a5";
+        el("banActionFeedback").textContent = err.message;
+      }
+    }
+
+    el("banUserBtn").addEventListener("click", () => {
+      const email = el("banTargetEmail").value.trim();
+      const reason = el("banReasonInput").value.trim();
+      toggleUserBan(email, true, reason);
+    });
+
+    el("unbanUserBtn").addEventListener("click", () => {
+      const email = el("banTargetEmail").value.trim();
+      toggleUserBan(email, false, "");
+    });
+
+    function quickBanFromTable(email, currentlyBanned) {
+      if (currentlyBanned) {
+        toggleUserBan(email, false, "");
+      } else {
+        const reason = prompt(`Enter ban reason for ${email} (optional):`, "Violation of platform rules");
+        if (reason === null) return;
+        toggleUserBan(email, true, reason);
+      }
+    }
 
     el("exportDataBtn").addEventListener("click", async () => {
       try {
@@ -1530,7 +1440,7 @@
         await apiRequest("/api/admin/reset-data", { method: "POST" });
         el("adminActionFeedback").style.color = "#86efac";
         el("adminActionFeedback").textContent = "Platform data reset completed.";
-        await refreshAll();
+        await refreshAll(true);
       } catch (err) {
         el("adminActionFeedback").style.color = "#fca5a5";
         el("adminActionFeedback").textContent = err.message;
@@ -1553,7 +1463,7 @@
         el("createTicketForm").reset();
         el("createTicketFeedback").style.color = "#86efac";
         el("createTicketFeedback").textContent = `Ticket ${data.ticket.id} created (${data.ticket.price} • Hosting included).`;
-        await refreshAll();
+        await refreshAll(true);
       } catch (err) {
         el("createTicketFeedback").style.color = "#fca5a5";
         el("createTicketFeedback").textContent = err.message;
@@ -1571,7 +1481,8 @@
           method: "POST",
           body: JSON.stringify({ text })
         });
-        await refreshAll();
+        input.value = "";
+        await refreshAll(true);
       } catch (err) {
         alert(err.message);
       }
@@ -1597,7 +1508,7 @@
             inviteLink: inviteEl.value.trim()
           })
         });
-        await refreshAll();
+        await refreshAll(true);
       } catch (err) {
         alert(err.message);
       }
@@ -1607,24 +1518,37 @@
       if (!confirm(`Delete ticket ${ticketId}?`)) return;
       try {
         await apiRequest(`/api/tickets/${encodeURIComponent(ticketId)}`, { method: "DELETE" });
-        await refreshAll();
+        await refreshAll(true);
       } catch (err) {
         alert(err.message);
       }
     }
 
     document.querySelectorAll(".filter-btn").forEach((btn) => {
+      if (btn.dataset.statusFilter === appState.statusFilter) {
+        btn.classList.add("active");
+      } else {
+        btn.classList.remove("active");
+      }
+
       btn.addEventListener("click", () => {
         appState.statusFilter = btn.dataset.statusFilter;
+        if (getCookieConsent() === "all") {
+          setCookie(FILTER_COOKIE_NAME, appState.statusFilter, 180);
+        }
         document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
-        renderTickets();
+        renderTickets(true);
       });
     });
 
     el("ticketSearchInput").addEventListener("input", (e) => {
       appState.searchTerm = e.target.value.trim().toLowerCase();
-      renderTickets();
+      renderTickets(true);
+    });
+
+    el("manualRefreshBtn").addEventListener("click", () => {
+      refreshAll(true);
     });
 
     function renderAdminPanel() {
@@ -1635,29 +1559,78 @@
       el("statDeliveredTickets").textContent = tickets.filter((t) => t.status === "Delivered").length;
       el("statTotalUsers").textContent = (appState.adminUsers || []).length;
 
+      el("ownerControlsGrid").classList.toggle("hidden", !appState.isOwner);
+      el("ownerTopActions").classList.toggle("hidden", !appState.isOwner);
+
       const tbody = el("adminUsersTableBody");
       if (!appState.adminUsers || appState.adminUsers.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="color: var(--muted);">No users loaded.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" style="color: var(--muted);">No users loaded.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = appState.adminUsers
-        .map(
-          (u) => `
-          <tr>
-            <td><strong>${escapeText(u.name)}</strong></td>
-            <td>${escapeText(u.email)}</td>
-            <td>${renderRankBadgeHtml(u.rank)}</td>
-            <td>${escapeText(u.discord || "-")}</td>
-            <td>${escapeText(u.botsOrdered || 0)}</td>
-            <td>${u.freeBotUsed ? `<span class="pill warn">Used</span>` : `<span class="pill free">Available</span>`}</td>
-          </tr>
-        `
-        )
+        .map((u) => {
+          const canBanThisUser = appState.isOwner && u.rank !== "Ownership" && (!appState.user || appState.user.email !== u.email);
+          const banBtnHtml = canBanThisUser
+            ? `<button class="btn ${u.banned ? "btn-success" : "btn-danger"} btn-sm" type="button" onclick="quickBanFromTable('${escapeText(u.email)}', ${Boolean(u.banned)})">${u.banned ? "Unban" : "Ban"}</button>`
+            : `<span style="color: var(--muted); font-size: 0.78rem;">Protected</span>`;
+
+          return `
+            <tr>
+              <td><strong>${escapeText(u.name)}</strong></td>
+              <td>${escapeText(u.email)}</td>
+              <td>${renderRankBadgeHtml(u.rank)}</td>
+              <td>${escapeText(u.discord || "-")}</td>
+              <td>${escapeText(u.botsOrdered || 0)}</td>
+              <td>${u.freeBotUsed ? `<span class="pill warn">Used</span>` : `<span class="pill free">Available</span>`}</td>
+              <td>${u.banned ? `<span class="pill banned" title="${escapeText(u.banReason || "")}">Banned</span>` : `<span class="pill free">Active</span>`}</td>
+              <td>${banBtnHtml}</td>
+            </tr>
+          `;
+        })
         .join("");
     }
 
-    function renderTickets() {
+    function captureDraftInputs() {
+      const drafts = { chats: {}, invites: {}, statuses: {}, activeId: document.activeElement?.id || "" };
+      document.querySelectorAll("textarea[id^='chat-input-']").forEach((ta) => {
+        drafts.chats[ta.id] = ta.value;
+      });
+      document.querySelectorAll("input[id^='admin-invite-']").forEach((inp) => {
+        drafts.invites[inp.id] = inp.value;
+      });
+      document.querySelectorAll("select[id^='admin-status-']").forEach((sel) => {
+        drafts.statuses[sel.id] = sel.value;
+      });
+      return drafts;
+    }
+
+    function restoreDraftInputs(drafts) {
+      Object.entries(drafts.chats).forEach(([id, val]) => {
+        const elNode = document.getElementById(id);
+        if (elNode) elNode.value = val;
+      });
+      Object.entries(drafts.invites).forEach(([id, val]) => {
+        const elNode = document.getElementById(id);
+        if (elNode) elNode.value = val;
+      });
+      Object.entries(drafts.statuses).forEach(([id, val]) => {
+        const elNode = document.getElementById(id);
+        if (elNode) elNode.value = val;
+      });
+      if (drafts.activeId) {
+        const activeNode = document.getElementById(drafts.activeId);
+        if (activeNode) activeNode.focus();
+      }
+    }
+
+    function scrollAllChatThreadsToBottom() {
+      document.querySelectorAll(".chat-thread").forEach((box) => {
+        box.scrollTop = box.scrollHeight;
+      });
+    }
+
+    function renderTickets(force = false) {
       let list = [...(appState.tickets || [])];
 
       if (appState.statusFilter !== "All") {
@@ -1672,6 +1645,14 @@
           return hay.includes(appState.searchTerm);
         });
       }
+
+      const snapshot = JSON.stringify(list);
+      if (!force && snapshot === lastTicketsSnapshot) {
+        return;
+      }
+      lastTicketsSnapshot = snapshot;
+
+      const drafts = captureDraftInputs();
 
       el("ticketsSectionTitle").textContent = appState.isAdmin
         ? `All Platform Tickets (${list.length})`
@@ -1720,6 +1701,7 @@
                   <span style="color: var(--muted);">•</span>
                   <strong>${escapeText(t.price)}</strong>
                   ${renderRankBadgeHtml(t.userRank)}
+                  ${t.userBanned ? `<span class="pill banned" style="padding: 2px 8px; font-size: 0.74rem;">User Banned</span>` : ""}
                   <span class="pill" style="padding: 2px 8px; font-size: 0.74rem;">Priority: ${escapeText(t.priority || "Normal")}</span>
                 </div>
                 <span class="${badgeClass}">${escapeText(t.status)}</span>
@@ -1742,13 +1724,13 @@
               ${quickHtml}
 
               <div class="form-group" style="margin-bottom: 10px;">
-                <label for="chat-input-${escapeText(t.id)}">Reply in Ticket</label>
-                <textarea id="chat-input-${escapeText(t.id)}" style="min-height: 66px;" placeholder="Type your message..."></textarea>
+                <label for="chat-input-${escapeText(t.id)}">Reply in Ticket (Press Enter or click Send)</label>
+                <textarea id="chat-input-${escapeText(t.id)}" style="min-height: 66px;" placeholder="Type your message..." onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); sendTicketChatMessage('${escapeText(t.id)}'); }"></textarea>
               </div>
 
               <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;">
                 <button class="btn btn-primary btn-sm" type="button" onclick="sendTicketChatMessage('${escapeText(t.id)}')">Send Message</button>
-                ${appState.isAdmin ? `<button class="btn btn-danger btn-sm" type="button" onclick="deleteTicket('${escapeText(t.id)}')">Delete Ticket</button>` : ""}
+                ${appState.isOwner ? `<button class="btn btn-danger btn-sm" type="button" onclick="deleteTicket('${escapeText(t.id)}')">Delete Ticket</button>` : ""}
               </div>
 
               ${
@@ -1778,17 +1760,20 @@
           `;
         })
         .join("");
+
+      restoreDraftInputs(drafts);
+      scrollAllChatThreadsToBottom();
     }
 
-    function renderAll() {
+    function renderAll(forceTickets = false) {
       const hasUser = Boolean(appState.user);
       const isAdmin = Boolean(appState.isAdmin);
-      const authLabel = appState.isOwner ? "Ownership" : "Admin";
+      const authLabel = appState.rank || (appState.isOwner ? "Ownership" : "Admin");
 
       el("adminIndicator").textContent = `${authLabel} Mode Active`;
       el("adminIndicator").classList.toggle("hidden", !isAdmin);
-      el("adminBtn").textContent = isAdmin ? (appState.isOwner ? "Owner Panel" : "Exit Admin") : "Admin Login";
-      el("logoutBtn").classList.toggle("hidden", !hasUser);
+      el("adminBtn").textContent = isAdmin ? "Staff Panel" : "Staff Login";
+      el("logoutBtn").classList.toggle("hidden", !hasUser && !isAdmin);
       el("adminSection").classList.toggle("hidden", !isAdmin);
 
       el("panelAuthorityBadge").textContent = authLabel;
@@ -1816,47 +1801,74 @@
       }
 
       renderAdminPanel();
-      renderTickets();
+      renderTickets(forceTickets);
     }
 
-    async function refreshAll() {
+    async function refreshAll(forceRender = false) {
+      if (isPolling) return;
+      isPolling = true;
       try {
-        const sess = await apiRequest("/api/session");
-        appState.user = sess.user || null;
-        appState.isAdmin = Boolean(sess.isAdmin);
-        appState.isOwner = Boolean(sess.isOwner);
-      } catch {
-        appState.user = null;
-        appState.isAdmin = false;
-        appState.isOwner = false;
-      }
-
-      if (appState.user || appState.isAdmin) {
         try {
-          const tData = await apiRequest("/api/tickets");
-          appState.tickets = tData.tickets || [];
+          const sess = await apiRequest("/api/session");
+          if (sess.banned) {
+            setToken("");
+            appState.user = null;
+            appState.isAdmin = false;
+            appState.canManage = false;
+            appState.isOwner = false;
+            el("authFeedback").style.color = "#fca5a5";
+            el("authFeedback").textContent = sess.banReason || "Your account has been banned.";
+          } else {
+            appState.user = sess.user || null;
+            appState.rank = sess.rank || (sess.user ? sess.user.rank : "Starter");
+            appState.isAdmin = Boolean(sess.isAdmin);
+            appState.canManage = Boolean(sess.canManage);
+            appState.isOwner = Boolean(sess.isOwner);
+          }
         } catch {
+          appState.user = null;
+          appState.rank = "Starter";
+          appState.isAdmin = false;
+          appState.canManage = false;
+          appState.isOwner = false;
+        }
+
+        if (appState.user || appState.isAdmin) {
+          try {
+            const tData = await apiRequest("/api/tickets");
+            appState.tickets = tData.tickets || [];
+          } catch {
+            appState.tickets = [];
+          }
+        } else {
           appState.tickets = [];
         }
-      } else {
-        appState.tickets = [];
-      }
 
-      if (appState.isAdmin) {
-        try {
-          const uData = await apiRequest("/api/admin/users");
-          appState.adminUsers = uData.users || [];
-        } catch {
+        if (appState.isAdmin) {
+          try {
+            const uData = await apiRequest("/api/admin/users");
+            appState.adminUsers = uData.users || [];
+          } catch {
+            appState.adminUsers = [];
+          }
+        } else {
           appState.adminUsers = [];
         }
-      } else {
-        appState.adminUsers = [];
-      }
 
-      renderAll();
+        renderAll(forceRender);
+      } finally {
+        isPolling = false;
+      }
     }
 
-    refreshAll();
+    setInterval(() => {
+      if (!document.hidden && (appState.user || appState.isAdmin)) {
+        refreshAll(false);
+      }
+    }, LIVE_POLL_INTERVAL_MS);
+
+    initCookieBanner();
+    refreshAll(true);
   </script>
 </body>
 </html>
