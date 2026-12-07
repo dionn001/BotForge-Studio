@@ -571,7 +571,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.75);
+      background: rgba(0, 0, 0, 0.78);
       display: none;
       align-items: center;
       justify-content: center;
@@ -581,14 +581,32 @@
 
     .modal-backdrop.open { display: flex; }
 
+    #maintenanceModal {
+      z-index: 80;
+    }
+
     .modal-card {
       width: 100%;
-      max-width: 430px;
+      max-width: 440px;
       background: var(--surface);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-lg);
       padding: 24px;
       box-shadow: var(--shadow);
+    }
+
+    .maintenance-modal-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      background: var(--warning-soft);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      margin-bottom: 12px;
     }
 
     .cookie-banner {
@@ -857,7 +875,7 @@
           <div>
             <div style="font-weight: 700;">Maintenance Mode Control (Owner Only)</div>
             <div style="font-size: 0.82rem; color: var(--muted);">
-              When enabled, non-owner ticket creation, chat messages, and profile updates are paused.
+              When enabled, a screen alert appears and non-owner ticket creation, chat messages, and profile updates are paused.
             </div>
           </div>
           <span id="maintenanceStatusBadge" class="pill free">Maintenance: OFF</span>
@@ -1083,6 +1101,24 @@
     </footer>
   </div>
 
+  <!-- Maintenance Screen Modal -->
+  <div id="maintenanceModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="maintenanceModalTitle">
+    <div class="modal-card">
+      <div class="maintenance-modal-badge">MAINTENANCE MODE</div>
+      <h2 id="maintenanceModalTitle" style="margin-bottom: 8px;">Platform Temporarily in Maintenance</h2>
+      <p id="maintenanceModalReason" style="color: var(--text-soft); font-size: 0.94rem; margin-bottom: 12px;">
+        Scheduled system & bot hosting maintenance.
+      </p>
+      <p id="maintenanceModalMeta" style="color: var(--muted); font-size: 0.82rem; margin-bottom: 18px;">
+        New tickets, profile edits, and chat messages are temporarily paused.
+      </p>
+      <div id="maintenanceOwnerActions" class="hidden" style="display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap;">
+        <button id="closeMaintenanceModalBtn" class="btn btn-secondary btn-sm" type="button">Dismiss</button>
+        <button id="goToMaintenancePanelBtn" class="btn btn-warning btn-sm" type="button">Open Panel</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Cookie Consent Banner -->
   <div id="cookieBanner" class="cookie-banner hidden" role="dialog" aria-label="Cookie Preferences">
     <div class="cookie-banner-text">
@@ -1177,6 +1213,7 @@
       statusFilter: getCookie(FILTER_COOKIE_NAME) || "All",
       searchTerm: "",
       profileEditing: false,
+      maintenanceDismissed: false,
       user: null,
       rank: "Starter",
       isAdmin: false,
@@ -1232,6 +1269,19 @@
 
     el("openCookieSettingsBtn").addEventListener("click", () => {
       el("cookieBanner").classList.remove("hidden");
+    });
+
+    el("closeMaintenanceModalBtn").addEventListener("click", () => {
+      appState.maintenanceDismissed = true;
+      el("maintenanceModal").classList.remove("open");
+    });
+
+    el("goToMaintenancePanelBtn").addEventListener("click", () => {
+      appState.maintenanceDismissed = true;
+      el("maintenanceModal").classList.remove("open");
+      if (el("ownerMaintenanceBox")) {
+        el("ownerMaintenanceBox").scrollIntoView({ behavior: "smooth", block: "center" });
+      }
     });
 
     async function apiRequest(url, options = {}) {
@@ -1419,6 +1469,7 @@
           body: JSON.stringify({ enabled, reason })
         });
         appState.maintenance = data.maintenance;
+        appState.maintenanceDismissed = false;
         el("maintenanceFeedback").style.color = "#86efac";
         el("maintenanceFeedback").textContent = enabled
           ? "Maintenance mode enabled."
@@ -1641,6 +1692,20 @@
       el("maintenanceBanner").classList.toggle("hidden", !m.enabled);
       el("maintenanceReasonText").textContent = m.reason || "Scheduled system & bot hosting maintenance.";
       el("maintenanceUpdatedText").textContent = m.updatedAt ? `Updated: ${m.updatedAt}` : "Maintenance Active";
+
+      el("maintenanceModalReason").textContent = m.reason || "Scheduled system & bot hosting maintenance.";
+      el("maintenanceModalMeta").textContent = m.updatedAt
+        ? `Last updated: ${m.updatedAt} • New tickets, profile edits, and chat messages are temporarily paused.`
+        : "New tickets, profile edits, and chat messages are temporarily paused.";
+
+      el("maintenanceOwnerActions").classList.toggle("hidden", !appState.isOwner);
+
+      if (!m.enabled) {
+        appState.maintenanceDismissed = false;
+        el("maintenanceModal").classList.remove("open");
+      } else if (!appState.isOwner || !appState.maintenanceDismissed) {
+        el("maintenanceModal").classList.add("open");
+      }
 
       const isBlockedForUser = Boolean(m.enabled && !appState.isOwner);
       el("submitTicketBtn").disabled = isBlockedForUser;
