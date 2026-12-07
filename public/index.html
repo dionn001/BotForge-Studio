@@ -355,17 +355,26 @@
 
     textarea { min-height: 92px; resize: vertical; }
 
-    .discord-coming-soon {
+    .discord-login-btn {
       width: 100%;
       margin-top: 12px;
       padding: 11px 14px;
       border-radius: 10px;
-      border: 1px dashed #475569;
-      background: rgba(88, 101, 242, 0.08);
-      color: var(--muted);
+      border: 1px solid rgba(88, 101, 242, 0.55);
+      background: var(--primary);
+      color: #fff;
       font-weight: 700;
       font-size: 0.9rem;
-      cursor: not-allowed;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: 0.15s ease;
+    }
+
+    .discord-login-btn:hover {
+      background: var(--primary-hover);
     }
 
     .user-banner {
@@ -581,9 +590,7 @@
 
     .modal-backdrop.open { display: flex; }
 
-    #maintenanceModal {
-      z-index: 80;
-    }
+    #maintenanceModal { z-index: 80; }
 
     .modal-card {
       width: 100%;
@@ -785,7 +792,7 @@
         <div class="step-box">
           <div class="step-num">STEP 1</div>
           <div style="font-weight: 700; margin-bottom: 4px;">Create Account & Log In</div>
-          <p style="font-size: 0.86rem; color: var(--muted);">Sign up with your email in seconds. Discord login is coming soon.</p>
+          <p style="font-size: 0.86rem; color: var(--muted);">Sign up with your email or log in directly with Discord.</p>
         </div>
         <div class="step-box">
           <div class="step-num">STEP 2</div>
@@ -812,7 +819,7 @@
         <h2>Account Login or Sign Up</h2>
         <span class="pill free">1st Bot Free ($0.00)</span>
       </div>
-      <p class="card-desc">Sign in or create an account with your email address to access tickets and live chat.</p>
+      <p class="card-desc">Sign in or create an account with your email address or Discord to access tickets and live chat.</p>
 
       <div class="tabs">
         <button id="loginTabBtn" class="tab-btn active" type="button">Log In</button>
@@ -846,7 +853,7 @@
         <button id="authSubmitBtn" class="btn btn-primary" type="submit" style="width: 100%;">Log In</button>
       </form>
 
-      <button class="discord-coming-soon" type="button" disabled>Discord Login — Coming Soon</button>
+      <a href="/api/auth/discord" class="discord-login-btn">Log In with Discord</a>
       <div id="authFeedback" class="feedback"></div>
     </section>
 
@@ -1089,8 +1096,8 @@
           <p>Yes! Your session is saved securely in the database and browser cookie until you click Log Out or your account is banned.</p>
         </details>
         <details class="faq-item">
-          <summary>When will Discord Login be available?</summary>
-          <p>Email login is active now, and Discord Login is marked as Coming Soon for a future update.</p>
+          <summary>Can I log in directly with Discord?</summary>
+          <p>Yes! Click Log In with Discord on the login card to sign in with your Discord account.</p>
         </details>
       </div>
     </section>
@@ -1242,7 +1249,7 @@
     }
 
     function getToken() {
-      return sessionToken || "";
+      return getCookie(SESSION_COOKIE_NAME) || sessionToken || "";
     }
 
     function setToken(token) {
@@ -2047,6 +2054,17 @@
         refreshAll(false);
       }
     }, LIVE_POLL_INTERVAL_MS);
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const discordError = urlParams.get("discordError");
+    if (discordError) {
+      el("authFeedback").style.color = "#fca5a5";
+      el("authFeedback").textContent =
+        discordError === "banned"
+          ? "This account has been banned."
+          : "Discord login failed or was cancelled.";
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
 
     initCookieBanner();
     refreshAll(true);
