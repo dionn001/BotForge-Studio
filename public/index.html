@@ -65,9 +65,7 @@
       padding: 20px 18px 110px;
     }
 
-    .maintenance-banner {
-      background: linear-gradient(90deg, rgba(245, 158, 11, 0.22), rgba(239, 68, 68, 0.2));
-      border: 1px solid rgba(245, 158, 11, 0.55);
+    .maintenance-banner, .ban-banner {
       border-radius: var(--radius-lg);
       padding: 14px 20px;
       margin-bottom: 18px;
@@ -78,17 +76,14 @@
       gap: 10px;
     }
 
+    .maintenance-banner {
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.22), rgba(239, 68, 68, 0.2));
+      border: 1px solid rgba(245, 158, 11, 0.55);
+    }
+
     .ban-banner {
       background: linear-gradient(90deg, rgba(239, 68, 68, 0.28), rgba(153, 27, 27, 0.25));
       border: 1px solid rgba(239, 68, 68, 0.65);
-      border-radius: var(--radius-lg);
-      padding: 14px 20px;
-      margin-bottom: 18px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
     }
 
     .maintenance-title {
@@ -392,6 +387,13 @@
       gap: 12px;
     }
 
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
     .form-group { margin-bottom: 14px; }
 
     label {
@@ -650,7 +652,7 @@
     .modal-backdrop.open { display: flex; }
 
     #maintenanceModal { z-index: 80; }
-    #banModal { z-index: 90; }
+    #banModal { z-index: 95; background: rgba(0, 0, 0, 0.88); backdrop-filter: blur(5px); }
 
     .modal-card {
       width: 100%;
@@ -666,10 +668,10 @@
       width: 100%;
       max-width: 480px;
       background: var(--surface);
-      border: 1px solid rgba(239, 68, 68, 0.55);
+      border: 1px solid rgba(239, 68, 68, 0.6);
       border-radius: var(--radius-lg);
       padding: 24px;
-      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72);
     }
 
     .maintenance-modal-badge {
@@ -716,10 +718,20 @@
       margin-bottom: 12px;
     }
 
+    .ban-timer-box {
+      background: var(--surface-2);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 10px;
+      padding: 10px 13px;
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+      color: #fca5a5;
+      font-weight: 700;
+    }
+
     .ban-modal-meta {
       color: var(--muted);
       font-size: 0.82rem;
-      margin-bottom: 20px;
     }
 
     .cookie-banner {
@@ -778,10 +790,10 @@
   <div class="app-shell">
     <div id="banAlertBanner" class="ban-banner hidden" role="alert">
       <div>
-        <div class="ban-title">Je bent gebanned</div>
-        <div id="banAlertReasonText" class="maintenance-reason">Je account of IP-adres is geblokkeerd van BotForge Studio.</div>
+        <div class="ban-title">Banned</div>
+        <div id="banAlertReasonText" class="maintenance-reason">you are banned for Violation of platform rules</div>
       </div>
-      <span class="pill banned">Banned</span>
+      <span id="banBannerTimerPill" class="pill banned">Permanent Ban</span>
     </div>
 
     <div id="maintenanceBanner" class="maintenance-banner hidden" role="status">
@@ -866,33 +878,33 @@
     <section id="whatsNewSection" class="card">
       <div class="card-header">
         <h2>What's New</h2>
-        <span class="pill free">v2.3 Release</span>
+        <span class="pill free">v2.5 Release</span>
       </div>
       <p class="card-desc">Recent improvements rolled out to BotForge Studio.</p>
       <div class="whats-new-grid">
         <div class="update-card">
           <div class="update-top">
-            <span class="update-tag">AUTH</span>
-            <span class="update-date">Dec 2026</span>
-          </div>
-          <div class="preset-title">Direct Discord OAuth2 Login</div>
-          <p class="preset-text">Sign in directly with your Discord account and stay signed in via MongoDB sessions.</p>
-        </div>
-        <div class="update-card">
-          <div class="update-top">
-            <span class="update-tag">ROLES</span>
-            <span class="update-date">Dec 2026</span>
-          </div>
-          <div class="preset-title">Director Role & Staff Panel</div>
-          <p class="preset-text">Updated leadership role to Director across user badges, tickets, and moderation.</p>
-        </div>
-        <div class="update-card">
-          <div class="update-top">
             <span class="update-tag">SECURITY</span>
             <span class="update-date">Dec 2026</span>
           </div>
-          <div class="preset-title">IP & Discord Ban Protection</div>
-          <p class="preset-text">Banned users, Discord IDs, and IP addresses see a direct ban notice and cannot re-register.</p>
+          <div class="preset-title">Perm & Time Ban Timers</div>
+          <p class="preset-text">Bans can now be permanent or timed with a live countdown and cannot be dismissed.</p>
+        </div>
+        <div class="update-card">
+          <div class="update-top">
+            <span class="update-tag">MODERATION</span>
+            <span class="update-date">Dec 2026</span>
+          </div>
+          <div class="preset-title">Junior Dev+ Bans & Owner Protection</div>
+          <p class="preset-text">Junior Developer and higher ranks can ban or unban users, while Ownership is protected.</p>
+        </div>
+        <div class="update-card">
+          <div class="update-top">
+            <span class="update-tag">AUTH</span>
+            <span class="update-date">Dec 2026</span>
+          </div>
+          <div class="preset-title">Password Reset & Discord Login</div>
+          <p class="preset-text">Reset forgotten passwords by email or log in directly with Discord.</p>
         </div>
       </div>
     </section>
@@ -1002,6 +1014,31 @@
         <button id="authSubmitBtn" class="btn btn-primary" type="submit" style="width: 100%;">Log In</button>
       </form>
 
+      <div style="margin-top: 10px;">
+        <button id="forgotPasswordToggleBtn" class="footer-link" type="button">Forgot password?</button>
+      </div>
+
+      <form id="forgotPasswordForm" class="hidden" style="margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);">
+        <div style="font-weight: 700; margin-bottom: 8px;">Request Password Reset Link</div>
+        <div class="form-group">
+          <label for="forgotEmailInput">Account Email</label>
+          <input id="forgotEmailInput" type="email" required placeholder="you@example.com" />
+        </div>
+        <button class="btn btn-secondary btn-sm" type="submit">Send Reset Link</button>
+        <div id="forgotPasswordFeedback" class="feedback"></div>
+      </form>
+
+      <form id="resetPasswordForm" class="hidden" style="margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);">
+        <div style="font-weight: 700; margin-bottom: 8px;">Set New Password</div>
+        <input id="resetTokenInput" type="hidden" />
+        <div class="form-group">
+          <label for="resetNewPasswordInput">New Password (min. 6 chars)</label>
+          <input id="resetNewPasswordInput" type="password" minlength="6" required placeholder="••••••••" />
+        </div>
+        <button class="btn btn-primary btn-sm" type="submit">Save New Password</button>
+        <div id="resetPasswordFeedback" class="feedback"></div>
+      </form>
+
       <a href="/api/auth/discord" class="discord-login-btn">Log In with Discord</a>
       <div id="authFeedback" class="feedback"></div>
     </section>
@@ -1053,8 +1090,8 @@
         <div id="maintenanceFeedback" class="feedback"></div>
       </div>
 
-      <div id="ownerControlsGrid" class="admin-subgrid hidden">
-        <div class="admin-box">
+      <div class="admin-subgrid">
+        <div id="ownerRankBox" class="admin-box hidden">
           <div style="font-weight: 700; margin-bottom: 8px;">Assign Rank & Free Bot by Email (Owner Only)</div>
           <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 10px;">
             Only <strong>Ownership</strong> can assign ranks or change free-bot eligibility by email.
@@ -1087,21 +1124,30 @@
           <div id="adminActionFeedback" class="feedback"></div>
         </div>
 
-        <div class="admin-box">
-          <div style="font-weight: 700; margin-bottom: 8px;">Ban or Unban Users by Email (Owner Only)</div>
+        <div id="staffBanBox" class="admin-box hidden">
+          <div style="font-weight: 700; margin-bottom: 8px;">Perm / Time Ban Users by Email (Junior Dev+)</div>
           <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 10px;">
-            Banned accounts, IP addresses, and Discord IDs are blocked immediately and see a ban notice on screen.
+            Junior Developer and higher ranks can ban or unban users. <strong>Ownership</strong> accounts cannot be banned.
           </p>
-          <div class="form-grid-2" style="margin-bottom: 8px;">
+          <div class="form-grid-3">
             <div class="form-group" style="margin-bottom: 0;">
               <input id="banTargetEmail" type="email" placeholder="user@example.com" />
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <select id="banDurationSelect">
+                <option value="perm">Perm Ban (Permanent)</option>
+                <option value="10m">Time Ban: 10 Minutes</option>
+                <option value="1h">Time Ban: 1 Hour</option>
+                <option value="24h">Time Ban: 24 Hours</option>
+                <option value="7d">Time Ban: 7 Days</option>
+              </select>
             </div>
             <div class="form-group" style="margin-bottom: 0;">
               <input id="banReasonInput" type="text" placeholder="Ban reason (optional)" />
             </div>
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button id="banUserBtn" class="btn btn-danger btn-sm" type="button">Ban User</button>
+            <button id="banUserBtn" class="btn btn-danger btn-sm" type="button">Apply Ban</button>
             <button id="unbanUserBtn" class="btn btn-success btn-sm" type="button">Unban User</button>
           </div>
           <div id="banActionFeedback" class="feedback"></div>
@@ -1257,20 +1303,16 @@
     </footer>
   </div>
 
-  <!-- Ban Modal (opvallende melding midden op het scherm) -->
+  <!-- Locked Ban Modal (geen Close-knop + live timer voor time bans) -->
   <div id="banModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="banModalHeading">
     <div class="ban-modal-card">
-      <div class="ban-modal-badge">BANNED</div>
+      <div id="banModalBadge" class="ban-modal-badge">BANNED</div>
       <h2 id="banModalHeading" class="ban-modal-heading">you are banned for ..</h2>
-      <p id="banModalReason" class="ban-modal-reason">
-        Violation of platform rules.
+      <p id="banModalReason" class="ban-modal-reason">Violation of platform rules</p>
+      <div id="banModalTimerBox" class="ban-timer-box">Permanent Ban</div>
+      <p class="ban-modal-meta">
+        Your account, IP address, or Discord login is blocked from BotForge Studio. This notice cannot be closed while active.
       </p>
-      <p id="banModalMeta" class="ban-modal-meta">
-        Your account, IP address, or Discord login is blocked from BotForge Studio. New accounts, tickets, and chat messages are disabled.
-      </p>
-      <div style="display: flex; justify-content: flex-end; gap: 8px;">
-        <button id="closeBanModalBtn" class="btn btn-secondary btn-sm" type="button">Close</button>
-      </div>
     </div>
   </div>
 
@@ -1379,6 +1421,7 @@
     }
 
     let sessionToken = getCookie(SESSION_COOKIE_NAME) || "";
+    let banCountdownInterval = null;
 
     const appState = {
       authMode: "login",
@@ -1386,6 +1429,10 @@
       searchTerm: "",
       profileEditing: false,
       maintenanceDismissed: false,
+      banned: false,
+      banReason: "",
+      banType: "none",
+      banExpiresAt: null,
       user: null,
       rank: "Starter",
       isAdmin: false,
@@ -1427,8 +1474,55 @@
       }
     }
 
-    function showBanScreen(reasonText) {
+    function formatRemainingTime(expiresAtIso) {
+      const targetMs = new Date(expiresAtIso).getTime();
+      const diffSec = Math.max(0, Math.floor((targetMs - Date.now()) / 1000));
+      const days = Math.floor(diffSec / 86400);
+      const hours = Math.floor((diffSec % 86400) / 3600);
+      const mins = Math.floor((diffSec % 3600) / 60);
+      const secs = diffSec % 60;
+
+      if (days > 0) return `${days}d ${hours}u ${mins}m ${secs}s`;
+      if (hours > 0) return `${hours}u ${mins}m ${secs}s`;
+      return `${mins}m ${secs}s`;
+    }
+
+    function updateBanTimerDisplay() {
+      if (!appState.banned) return;
+
+      const isTemp = appState.banType === "temp" && appState.banExpiresAt;
+      const badgeEl = el("banModalBadge");
+      const timerBoxEl = el("banModalTimerBox");
+      const pillEl = el("banBannerTimerPill");
+
+      if (!isTemp) {
+        if (badgeEl) badgeEl.textContent = "PERM BAN";
+        if (timerBoxEl) timerBoxEl.textContent = "Permanent Ban (Geen einddatum)";
+        if (pillEl) pillEl.textContent = "Perm Ban";
+        return;
+      }
+
+      const remainingMs = new Date(appState.banExpiresAt).getTime() - Date.now();
+      if (remainingMs <= 0) {
+        if (timerBoxEl) timerBoxEl.textContent = "Ban verlopen — pagina verversen...";
+        if (pillEl) pillEl.textContent = "Verlopen";
+        refreshAll(true);
+        return;
+      }
+
+      const countdown = formatRemainingTime(appState.banExpiresAt);
+      if (badgeEl) badgeEl.textContent = "TIME BAN";
+      if (timerBoxEl) timerBoxEl.textContent = `Time Ban — Resterende tijd: ${countdown}`;
+      if (pillEl) pillEl.textContent = countdown;
+    }
+
+    function showBanScreen(reasonText, banType = "perm", banExpiresAt = null) {
       const cleanReason = String(reasonText || "Violation of platform rules").trim();
+      appState.banned = true;
+      appState.banReason = cleanReason;
+      appState.banType = banType === "temp" && banExpiresAt ? "temp" : "perm";
+      appState.banExpiresAt = banExpiresAt || null;
+
       const banner = el("banAlertBanner");
       const bannerReason = el("banAlertReasonText");
       if (banner && bannerReason) {
@@ -1447,9 +1541,24 @@
 
       el("authFeedback").style.color = "#fca5a5";
       el("authFeedback").textContent = `you are banned for ${cleanReason}`;
+
+      updateBanTimerDisplay();
+      if (!banCountdownInterval) {
+        banCountdownInterval = setInterval(updateBanTimerDisplay, 1000);
+      }
     }
 
     function hideBanScreen() {
+      appState.banned = false;
+      appState.banReason = "";
+      appState.banType = "none";
+      appState.banExpiresAt = null;
+
+      if (banCountdownInterval) {
+        clearInterval(banCountdownInterval);
+        banCountdownInterval = null;
+      }
+
       const banner = el("banAlertBanner");
       if (banner) {
         banner.classList.add("hidden");
@@ -1460,8 +1569,10 @@
       }
     }
 
-    el("closeBanModalBtn").addEventListener("click", () => {
-      el("banModal").classList.remove("open");
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && appState.banned) {
+        e.preventDefault();
+      }
     });
 
     el("cookieAcceptAllBtn").addEventListener("click", () => {
@@ -1506,6 +1617,13 @@
       const res = await fetch(url, { ...options, headers });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (data.banned) {
+          showBanScreen(
+            data.banReason || data.error || "Violation of platform rules",
+            data.banType || "perm",
+            data.banExpiresAt || null
+          );
+        }
         throw new Error(data.error || `Request failed (${res.status})`);
       }
       return data;
@@ -1533,6 +1651,16 @@
       return `<span class="rank-badge ${getRankCssClass(normalized)}">${escapeText(normalized)}</span>`;
     }
 
+    function formatUserBanBadge(u) {
+      if (u.rank === "Ownership" || !u.banned) {
+        return `<span class="pill free">Active</span>`;
+      }
+      if (u.banType === "temp" && u.banExpiresAt && new Date(u.banExpiresAt) > new Date()) {
+        return `<span class="pill banned" title="${escapeText(u.banReason || "")}">Time Ban (${escapeText(formatRemainingTime(u.banExpiresAt))})</span>`;
+      }
+      return `<span class="pill banned" title="${escapeText(u.banReason || "")}">Perm Ban</span>`;
+    }
+
     function applyPreset(category, description) {
       const typeSelect = el("ticketBotType");
       const descInput = el("ticketDescription");
@@ -1558,6 +1686,50 @@
 
     el("loginTabBtn").addEventListener("click", () => switchAuthTab("login"));
     el("registerTabBtn").addEventListener("click", () => switchAuthTab("register"));
+
+    el("forgotPasswordToggleBtn").addEventListener("click", () => {
+      el("forgotPasswordForm").classList.toggle("hidden");
+      if (!el("forgotEmailInput").value && el("authEmail").value) {
+        el("forgotEmailInput").value = el("authEmail").value;
+      }
+    });
+
+    el("forgotPasswordForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      el("forgotPasswordFeedback").textContent = "";
+      try {
+        const data = await apiRequest("/api/auth/forgot-password", {
+          method: "POST",
+          body: JSON.stringify({ email: el("forgotEmailInput").value.trim() })
+        });
+        el("forgotPasswordFeedback").style.color = "#86efac";
+        el("forgotPasswordFeedback").textContent = data.message;
+      } catch (err) {
+        el("forgotPasswordFeedback").style.color = "#fca5a5";
+        el("forgotPasswordFeedback").textContent = err.message;
+      }
+    });
+
+    el("resetPasswordForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      el("resetPasswordFeedback").textContent = "";
+      try {
+        const data = await apiRequest("/api/auth/reset-password", {
+          method: "POST",
+          body: JSON.stringify({
+            token: el("resetTokenInput").value.trim(),
+            password: el("resetNewPasswordInput").value
+          })
+        });
+        el("resetPasswordFeedback").style.color = "#86efac";
+        el("resetPasswordFeedback").textContent = data.message;
+        el("resetPasswordForm").reset();
+        switchAuthTab("login");
+      } catch (err) {
+        el("resetPasswordFeedback").style.color = "#fca5a5";
+        el("resetPasswordFeedback").textContent = err.message;
+      }
+    });
 
     el("authForm").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -1590,9 +1762,7 @@
           await refreshAll(true);
         }
       } catch (err) {
-        if (err.message.toLowerCase().includes("gebanned") || err.message.toLowerCase().includes("banned")) {
-          showBanScreen(err.message);
-        } else {
+        if (!appState.banned) {
           el("authFeedback").style.color = "#fca5a5";
           el("authFeedback").textContent = err.message;
         }
@@ -1731,15 +1901,25 @@
     el("grantFreeBtn").addEventListener("click", () => updateFreeBotEligibility(false));
     el("markFreeUsedBtn").addEventListener("click", () => updateFreeBotEligibility(true));
 
-    async function toggleUserBan(email, banned, reason = "") {
+    async function toggleUserBan(email, banned, reason = "", duration = "perm") {
+      const cleanEmail = String(email || "").trim().toLowerCase();
+      const targetRecord = (appState.adminUsers || []).find(
+        (item) => String(item.email || "").toLowerCase() === cleanEmail
+      );
+      if (banned && targetRecord && targetRecord.rank === "Ownership") {
+        el("banActionFeedback").style.color = "#fca5a5";
+        el("banActionFeedback").textContent = "Ownership kan niet geband worden.";
+        return;
+      }
+
       try {
         const data = await apiRequest("/api/admin/users/ban", {
           method: "POST",
-          body: JSON.stringify({ email, banned, reason })
+          body: JSON.stringify({ email: cleanEmail, banned, reason, duration })
         });
         el("banActionFeedback").style.color = "#86efac";
         el("banActionFeedback").textContent = banned
-          ? `Banned ${data.user.email} (account, IP & Discord ID).`
+          ? `Banned ${data.user.email} (${duration === "perm" ? "Perm Ban" : `Time Ban: ${duration}`}).`
           : `Unbanned ${data.user.email}.`;
         await refreshAll(true);
       } catch (err) {
@@ -1751,21 +1931,32 @@
     el("banUserBtn").addEventListener("click", () => {
       const email = el("banTargetEmail").value.trim();
       const reason = el("banReasonInput").value.trim();
-      toggleUserBan(email, true, reason);
+      const duration = el("banDurationSelect").value;
+      toggleUserBan(email, true, reason, duration);
     });
 
     el("unbanUserBtn").addEventListener("click", () => {
       const email = el("banTargetEmail").value.trim();
-      toggleUserBan(email, false, "");
+      toggleUserBan(email, false, "", "perm");
     });
 
-    function quickBanFromTable(email, currentlyBanned) {
+    function quickBanFromTable(email, currentlyBanned, rankName) {
+      if (!currentlyBanned && rankName === "Ownership") {
+        el("banActionFeedback").style.color = "#fca5a5";
+        el("banActionFeedback").textContent = "Ownership kan niet geband worden.";
+        return;
+      }
       if (currentlyBanned) {
-        toggleUserBan(email, false, "");
+        toggleUserBan(email, false, "", "perm");
       } else {
-        const reason = prompt(`Enter ban reason for ${email} (optional):`, "Violation of platform rules");
+        const reason = prompt(`Ban reason for ${email} (optional):`, "Violation of platform rules");
         if (reason === null) return;
-        toggleUserBan(email, true, reason);
+        const durationInput = prompt("Duration: perm, 10m, 1h, 24h, or 7d", "perm");
+        if (durationInput === null) return;
+        const valid = ["perm", "10m", "1h", "24h", "7d"].includes(durationInput.trim())
+          ? durationInput.trim()
+          : "perm";
+        toggleUserBan(email, true, reason, valid);
       }
     }
 
@@ -1914,6 +2105,11 @@
 
       el("maintenanceOwnerActions").classList.toggle("hidden", !appState.isOwner);
 
+      if (appState.banned) {
+        el("maintenanceModal").classList.remove("open");
+        return;
+      }
+
       if (!m.enabled) {
         appState.maintenanceDismissed = false;
         el("maintenanceModal").classList.remove("open");
@@ -1937,7 +2133,8 @@
       el("statTotalUsers").textContent = (appState.adminUsers || []).length;
 
       el("ownerMaintenanceBox").classList.toggle("hidden", !appState.isOwner);
-      el("ownerControlsGrid").classList.toggle("hidden", !appState.isOwner);
+      el("ownerRankBox").classList.toggle("hidden", !appState.isOwner);
+      el("staffBanBox").classList.toggle("hidden", !appState.isAdmin);
       el("ownerTopActions").classList.toggle("hidden", !appState.isOwner);
 
       if (appState.isOwner) {
@@ -1960,9 +2157,14 @@
 
       tbody.innerHTML = appState.adminUsers
         .map((u) => {
-          const canBanThisUser = appState.isOwner && u.rank !== "Ownership" && (!appState.user || appState.user.email !== u.email);
+          const isProtectedOwner = u.rank === "Ownership";
+          const canBanThisUser =
+            appState.isAdmin &&
+            !isProtectedOwner &&
+            (!appState.user || appState.user.email !== u.email);
+
           const banBtnHtml = canBanThisUser
-            ? `<button class="btn ${u.banned ? "btn-success" : "btn-danger"} btn-sm" type="button" onclick="quickBanFromTable('${escapeText(u.email)}', ${Boolean(u.banned)})">${u.banned ? "Unban" : "Ban"}</button>`
+            ? `<button class="btn ${u.banned ? "btn-success" : "btn-danger"} btn-sm" type="button" onclick="quickBanFromTable('${escapeText(u.email)}', ${Boolean(u.banned)}, '${escapeText(u.rank || "Starter")}')">${u.banned ? "Unban" : "Ban"}</button>`
             : `<span style="color: var(--muted); font-size: 0.78rem;">Protected</span>`;
 
           return `
@@ -1973,7 +2175,7 @@
               <td>${escapeText(u.discord || "-")}</td>
               <td>${escapeText(u.botsOrdered || 0)}</td>
               <td>${u.freeBotUsed ? `<span class="pill warn">Used</span>` : `<span class="pill free">Available</span>`}</td>
-              <td>${u.banned ? `<span class="pill banned" title="${escapeText(u.banReason || "")}">Banned</span>` : `<span class="pill free">Active</span>`}</td>
+              <td>${formatUserBanBadge(u)}</td>
               <td>${banBtnHtml}</td>
             </tr>
           `;
@@ -2093,7 +2295,7 @@
                   <span style="color: var(--muted);">•</span>
                   <strong>${escapeText(t.price)}</strong>
                   ${renderRankBadgeHtml(t.userRank)}
-                  ${t.userBanned ? `<span class="pill banned" style="padding: 2px 8px; font-size: 0.74rem;">User Banned</span>` : ""}
+                  ${t.userBanned && t.userRank !== "Ownership" ? `<span class="pill banned" style="padding: 2px 8px; font-size: 0.74rem;">User Banned</span>` : ""}
                   <span class="pill" style="padding: 2px 8px; font-size: 0.74rem;">Priority: ${escapeText(t.priority || "Normal")}</span>
                 </div>
                 <span class="${badgeClass}">${escapeText(t.status)}</span>
@@ -2212,7 +2414,11 @@
             appState.isAdmin = false;
             appState.canManage = false;
             appState.isOwner = false;
-            showBanScreen(sess.banReason || "Violation of platform rules");
+            showBanScreen(
+              sess.banReason || "Violation of platform rules",
+              sess.banType || "perm",
+              sess.banExpiresAt || null
+            );
           } else {
             hideBanScreen();
             appState.user = sess.user || null;
@@ -2229,7 +2435,7 @@
           appState.isOwner = false;
         }
 
-        if (appState.user || appState.isAdmin) {
+        if (!appState.banned && (appState.user || appState.isAdmin)) {
           try {
             const tData = await apiRequest("/api/tickets");
             appState.tickets = tData.tickets || [];
@@ -2240,7 +2446,7 @@
           appState.tickets = [];
         }
 
-        if (appState.isAdmin) {
+        if (!appState.banned && appState.isAdmin) {
           try {
             const uData = await apiRequest("/api/admin/users");
             appState.adminUsers = uData.users || [];
@@ -2258,7 +2464,7 @@
     }
 
     setInterval(() => {
-      if (!document.hidden && (appState.user || appState.isAdmin)) {
+      if (!document.hidden && (appState.user || appState.isAdmin || appState.banned)) {
         refreshAll(false);
       }
     }, LIVE_POLL_INTERVAL_MS);
@@ -2267,11 +2473,18 @@
     const discordError = urlParams.get("discordError");
     if (discordError) {
       if (discordError === "banned") {
-        showBanScreen("Violation of platform rules");
+        showBanScreen("Violation of platform rules", "perm", null);
       } else {
         el("authFeedback").style.color = "#fca5a5";
         el("authFeedback").textContent = "Discord login failed or was cancelled.";
       }
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+
+    const resetTokenFromUrl = urlParams.get("resetToken");
+    if (resetTokenFromUrl) {
+      el("resetTokenInput").value = resetTokenFromUrl;
+      el("resetPasswordForm").classList.remove("hidden");
       window.history.replaceState({}, document.title, window.location.pathname);
     }
 
