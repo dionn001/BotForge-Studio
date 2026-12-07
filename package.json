@@ -1,12 +1,12 @@
 {
   "name": "botforge-studio",
   "version": "1.0.0",
-  "description": "Custom Discord Bots Platform with Managed Hosting, Ranks, and Ticket System",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
   },
   "dependencies": {
-    "express": "^4.21.1"
+    "express": "^4.19.2",
+    "mongoose": "^8.0.0"
   }
 }
