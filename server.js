@@ -7,6 +7,8 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin123";
+const LEAD_DEV_EMAIL = (process.env.LEAD_DEV_EMAIL || "dog.expert900@gmail.com").trim().toLowerCase();
+const LEAD_DEV_PASSWORD = process.env.LEAD_DEV_PASSWORD || "";
 const OWNER_EMAIL = (process.env.OWNER_EMAIL || "dionvantrimpont6@gmail.com").trim().toLowerCase();
 const OWNER_PASSWORD = process.env.OWNER_PASSWORD || "ownership 1234";
 
@@ -28,6 +30,20 @@ const RANKS = {
   OWNERSHIP: "Ownership"
 };
 
+const STAFF_RANKS = new Set([
+  RANKS.SUPPORT,
+  RANKS.JUNIOR_DEV,
+  RANKS.SENIOR_DEV,
+  RANKS.LEAD_DEV,
+  RANKS.ADMIN,
+  RANKS.OWNERSHIP
+]);
+
+const DEFAULT_EMAIL_RANKS = {
+  [OWNER_EMAIL]: RANKS.OWNERSHIP,
+  [LEAD_DEV_EMAIL]: RANKS.LEAD_DEV
+};
+
 app.use(express.json({ limit: "2mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
@@ -43,6 +59,11 @@ function nowLabel() {
     hour: "2-digit",
     minute: "2-digit"
   });
+}
+
+function getFixedEmailRank(email) {
+  const clean = String(email || "").trim().toLowerCase();
+  return DEFAULT_EMAIL_RANKS[clean] || null;
 }
 
 function ensureDatabase() {
@@ -82,6 +103,30 @@ function ensureDatabase() {
     db.users.unshift(ownerRecord);
   }
 
+  const leadDevIdx = db.users.findIndex((u) => u.email.toLowerCase() === LEAD_DEV_EMAIL);
+  if (leadDevIdx >= 0) {
+    db.users[leadDevIdx] = {
+      ...db.users[leadDevIdx],
+      ...(LEAD_DEV_PASSWORD ? { passwordHash: hashPassword(LEAD_DEV_PASSWORD) } : {}),
+      rankOverride:
+        db.users[leadDevIdx].rankOverride && db.users[leadDevIdx].rankOverride !== "AUTO"
+          ? db.users[leadDevIdx].rankOverride
+          : RANKS.LEAD_DEV
+    };
+  } else if (LEAD_DEV_PASSWORD) {
+    db.users.push({
+      id: "USR-LEADDEV",
+      name: "Lead Dev",
+      discord: "",
+      email: LEAD_DEV_EMAIL,
+      passwordHash: hashPassword(LEAD_DEV_PASSWORD),
+      botsOrdered: 0,
+      freeBotUsed: false,
+      rankOverride: RANKS.LEAD_DEV,
+      createdAt: nowLabel()
+    });
+  }
+
   saveDatabase(db);
   return db;
 }
@@ -102,6 +147,10 @@ function computeAutoRank(botsOrdered) {
 
 function resolveRank(user) {
   if (!user) return RANKS.STARTER;
+  const fixedRank = getFixedEmailRank(user.email);
+  if (fixedRank && (!user.rankOverride || user.rankOverride === "AUTO")) {
+    return fixedRank;
+  }
   if (user.email.toLowerCase() === OWNER_EMAIL) return RANKS.OWNERSHIP;
   if (user.rankOverride && user.rankOverride !== "AUTO") {
     return user.rankOverride;
@@ -109,7 +158,16 @@ function resolveRank(user) {
   return computeAutoRank(user.botsOrdered);
 }
 
+function isStaffRank(rankName) {
+  return STAFF_RANKS.has(rankName);
+}
+
+function canManageRanks(rankName) {
+  return rankName === RANKS.ADMIN || rankName === RANKS.OWNERSHIP;
+}
+
 function sanitizeUser(user) {
+  const rank = resolveRank(user);
   return {
     id: user.id,
     name: user.name,
@@ -118,19 +176,28 @@ function sanitizeUser(user) {
     botsOrdered: Number(user.botsOrdered) || 0,
     freeBotUsed: Boolean(user.freeBotUsed),
     rankOverride: user.rankOverride || "AUTO",
-    rank: resolveRank(user),
+    rank,
+    isStaff: isStaffRank(rank),
+    canManage: canManageRanks(rank),
     createdAt: user.createdAt || ""
   };
 }
 
-// Eenvoudige token-store op de server
 const sessions = new Map();
 
 function parseSession(req) {
   const authHeader = req.headers.authorization || "";
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
   if (!token || !sessions.has(token)) {
-    return { token: null, user: null, isAdmin: false, isOwner: false };
+    return {
+      token: null,
+      user: null,
+      rank: RANKS.STARTER,
+      isStaff: false,
+      canManage: false,
+      isAdmin: false,
+      isOwner: false
+    };
   }
 
   const sess = sessions.get(token);
@@ -139,15 +206,30 @@ function parseSession(req) {
     ? db.users.find((u) => u.email.toLowerCase() === sess.email.toLowerCase()) || null
     : null;
 
-  const isOwner = Boolean(user && user.email.toLowerCase() === OWNER_EMAIL);
-  const isAdmin = Boolean(sess.isAdmin || isOwner);
+  const userRank = user ? resolveRank(user) : sess.rankOverride || RANKS.STARTER;
+  const isOwner = Boolean(user && user.email.toLowerCase() === OWNER_EMAIL) || userRank === RANKS.OWNERSHIP;
+  const canManage = Boolean(sess.canManage || canManageRanks(userRank) || isOwner);
+  const isStaff = Boolean(sess.isStaff || isStaffRank(userRank) || canManage);
 
-  return { token, user, isAdmin, isOwner };
+  return {
+    token,
+    user,
+    rank: userRank,
+    isStaff,
+    canManage,
+    isAdmin: isStaff,
+    isOwner
+  };
 }
 
-function createSession({ email = null, isAdmin = false }) {
+function createSession({ email = null, isStaff = false, canManage = false, rankOverride = null }) {
   const token = crypto.randomBytes(24).toString("hex");
-  sessions.set(token, { email, isAdmin: Boolean(isAdmin) });
+  sessions.set(token, {
+    email,
+    isStaff: Boolean(isStaff),
+    canManage: Boolean(canManage),
+    rankOverride
+  });
   return token;
 }
 
@@ -159,7 +241,10 @@ app.get("/api/session", (req, res) => {
   res.json({
     authenticated: Boolean(ctx.user),
     user: ctx.user ? sanitizeUser(ctx.user) : null,
-    isAdmin: ctx.isAdmin,
+    rank: ctx.rank,
+    isStaff: ctx.isStaff,
+    canManage: ctx.canManage,
+    isAdmin: ctx.isStaff,
     isOwner: ctx.isOwner
   });
 });
@@ -178,6 +263,7 @@ app.post("/api/auth/register", (req, res) => {
     return res.status(409).json({ error: "An account with this email already exists." });
   }
 
+  const fixedRank = getFixedEmailRank(cleanEmail);
   const newUser = {
     id: "USR-" + Math.floor(10000 + Math.random() * 90000),
     name: String(name || "").trim() || cleanEmail.split("@")[0],
@@ -186,23 +272,26 @@ app.post("/api/auth/register", (req, res) => {
     passwordHash: hashPassword(cleanPassword),
     botsOrdered: 0,
     freeBotUsed: false,
-    rankOverride: "AUTO",
+    rankOverride: fixedRank || "AUTO",
     createdAt: nowLabel()
   };
 
   db.users.push(newUser);
   saveDatabase(db);
 
-  const token = createSession({
-    email: newUser.email,
-    isAdmin: newUser.email.toLowerCase() === OWNER_EMAIL
-  });
+  const resolved = resolveRank(newUser);
+  const staff = isStaffRank(resolved);
+  const manager = canManageRanks(resolved);
+  const token = createSession({ email: newUser.email, isStaff: staff, canManage: manager });
 
   res.status(201).json({
     token,
     user: sanitizeUser(newUser),
-    isAdmin: newUser.email.toLowerCase() === OWNER_EMAIL,
-    isOwner: newUser.email.toLowerCase() === OWNER_EMAIL
+    rank: resolved,
+    isStaff: staff,
+    canManage: manager,
+    isAdmin: staff,
+    isOwner: resolved === RANKS.OWNERSHIP
   });
 });
 
@@ -212,23 +301,36 @@ app.post("/api/auth/login", (req, res) => {
   const cleanPassword = String(password || "");
 
   const db = ensureDatabase();
-  const found = db.users.find((u) => u.email.toLowerCase() === cleanEmail);
-
-  if (!found || found.passwordHash !== hashPassword(cleanPassword)) {
+  const idx = db.users.findIndex((u) => u.email.toLowerCase() === cleanEmail);
+  if (idx === -1) {
     return res.status(401).json({ error: "Invalid email or password." });
   }
 
-  const isOwner = found.email.toLowerCase() === OWNER_EMAIL;
-  const token = createSession({
-    email: found.email,
-    isAdmin: isOwner
-  });
+  const found = db.users[idx];
+  if (found.passwordHash !== hashPassword(cleanPassword)) {
+    return res.status(401).json({ error: "Invalid email or password." });
+  }
+
+  const fixedRank = getFixedEmailRank(found.email);
+  if (fixedRank && (!found.rankOverride || found.rankOverride === "AUTO")) {
+    db.users[idx] = { ...found, rankOverride: fixedRank };
+    saveDatabase(db);
+  }
+
+  const activeUser = db.users[idx];
+  const resolved = resolveRank(activeUser);
+  const staff = isStaffRank(resolved);
+  const manager = canManageRanks(resolved);
+  const token = createSession({ email: activeUser.email, isStaff: staff, canManage: manager });
 
   res.json({
     token,
-    user: sanitizeUser(found),
-    isAdmin: isOwner,
-    isOwner
+    user: sanitizeUser(activeUser),
+    rank: resolved,
+    isStaff: staff,
+    canManage: manager,
+    isAdmin: staff,
+    isOwner: resolved === RANKS.OWNERSHIP
   });
 });
 
@@ -270,7 +372,7 @@ app.put("/api/profile", (req, res) => {
 });
 
 // ============================================================================
-// ADMIN / OWNER AUTH & MANAGEMENT ROUTES
+// STAFF / ADMIN / OWNER MANAGEMENT ROUTES
 // ============================================================================
 app.post("/api/admin/login", (req, res) => {
   const enteredPassword = String(req.body?.password || "");
@@ -279,10 +381,13 @@ app.post("/api/admin/login", (req, res) => {
 
   if (enteredPassword === OWNER_PASSWORD) {
     const ownerUser = db.users.find((u) => u.email.toLowerCase() === OWNER_EMAIL);
-    const token = createSession({ email: OWNER_EMAIL, isAdmin: true });
+    const token = createSession({ email: OWNER_EMAIL, isStaff: true, canManage: true });
     return res.json({
       token,
       user: ownerUser ? sanitizeUser(ownerUser) : null,
+      rank: RANKS.OWNERSHIP,
+      isStaff: true,
+      canManage: true,
       isAdmin: true,
       isOwner: true
     });
@@ -290,34 +395,45 @@ app.post("/api/admin/login", (req, res) => {
 
   if (enteredPassword === ADMIN_PASSWORD) {
     const email = ctx.user ? ctx.user.email : null;
-    const token = createSession({ email, isAdmin: true });
+    const token = createSession({ email, isStaff: true, canManage: true, rankOverride: RANKS.ADMIN });
     return res.json({
       token,
       user: ctx.user ? sanitizeUser(ctx.user) : null,
+      rank: RANKS.ADMIN,
+      isStaff: true,
+      canManage: true,
       isAdmin: true,
       isOwner: Boolean(email && email.toLowerCase() === OWNER_EMAIL)
     });
   }
 
-  return res.status(401).json({ error: "Invalid admin or owner password." });
-});
+  if (LEAD_DEV_PASSWORD && enteredPassword === LEAD_DEV_PASSWORD) {
+    const leadUser = db.users.find((u) => u.email.toLowerCase() === LEAD_DEV_EMAIL) || ctx.user || null;
+    const sessionEmail = leadUser ? leadUser.email : LEAD_DEV_EMAIL;
+    const token = createSession({
+      email: sessionEmail,
+      isStaff: true,
+      canManage: false,
+      rankOverride: RANKS.LEAD_DEV
+    });
+    return res.json({
+      token,
+      user: leadUser ? sanitizeUser(leadUser) : null,
+      rank: RANKS.LEAD_DEV,
+      isStaff: true,
+      canManage: false,
+      isAdmin: true,
+      isOwner: false
+    });
+  }
 
-app.post("/api/admin/logout", (req, res) => {
-  const ctx = parseSession(req);
-  if (ctx.isOwner) {
-    return res.status(400).json({ error: "Owner session stays active in Owner mode." });
-  }
-  if (ctx.token && sessions.has(ctx.token)) {
-    const sess = sessions.get(ctx.token);
-    sessions.set(ctx.token, { ...sess, isAdmin: false });
-  }
-  res.json({ isAdmin: false });
+  return res.status(401).json({ error: "Invalid password. Log in with your email account to get your assigned rank." });
 });
 
 app.get("/api/admin/users", (req, res) => {
   const ctx = parseSession(req);
-  if (!ctx.isAdmin) {
-    return res.status(403).json({ error: "Admin or Owner access required." });
+  if (!ctx.isStaff) {
+    return res.status(403).json({ error: "Staff access required." });
   }
   const db = ensureDatabase();
   res.json({ users: db.users.map(sanitizeUser) });
@@ -325,8 +441,8 @@ app.get("/api/admin/users", (req, res) => {
 
 app.post("/api/admin/users/rank", (req, res) => {
   const ctx = parseSession(req);
-  if (!ctx.isAdmin) {
-    return res.status(403).json({ error: "Admin or Owner access required." });
+  if (!ctx.canManage) {
+    return res.status(403).json({ error: "Only Admin or Ownership can assign ranks." });
   }
 
   const targetEmail = String(req.body?.email || "").trim().toLowerCase();
@@ -357,8 +473,8 @@ app.post("/api/admin/users/rank", (req, res) => {
 
 app.post("/api/admin/users/free-bot", (req, res) => {
   const ctx = parseSession(req);
-  if (!ctx.isAdmin) {
-    return res.status(403).json({ error: "Admin or Owner access required." });
+  if (!ctx.canManage) {
+    return res.status(403).json({ error: "Only Admin or Ownership can change free-bot status." });
   }
 
   const targetEmail = String(req.body?.email || "").trim().toLowerCase();
@@ -385,8 +501,8 @@ app.post("/api/admin/users/free-bot", (req, res) => {
 
 app.get("/api/admin/backup", (req, res) => {
   const ctx = parseSession(req);
-  if (!ctx.isAdmin) {
-    return res.status(403).json({ error: "Admin or Owner access required." });
+  if (!ctx.canManage) {
+    return res.status(403).json({ error: "Admin or Ownership access required." });
   }
   const db = ensureDatabase();
   res.json({
@@ -414,14 +530,14 @@ app.post("/api/admin/reset-data", (req, res) => {
 // ============================================================================
 app.get("/api/tickets", (req, res) => {
   const ctx = parseSession(req);
-  if (!ctx.user && !ctx.isAdmin) {
+  if (!ctx.user && !ctx.isStaff) {
     return res.status(401).json({ error: "Authentication required to view tickets." });
   }
 
   const db = ensureDatabase();
   const userMap = new Map(db.users.map((u) => [u.email.toLowerCase(), u]));
 
-  const tickets = (ctx.isAdmin ? db.tickets : db.tickets.filter((t) => t.userEmail.toLowerCase() === ctx.user.email.toLowerCase())).map(
+  const tickets = (ctx.isStaff ? db.tickets : db.tickets.filter((t) => t.userEmail.toLowerCase() === ctx.user.email.toLowerCase())).map(
     (t) => {
       const ownerOfTicket = userMap.get(t.userEmail.toLowerCase());
       return {
@@ -503,7 +619,7 @@ app.post("/api/tickets", (req, res) => {
 
 app.post("/api/tickets/:id/messages", (req, res) => {
   const ctx = parseSession(req);
-  if (!ctx.user && !ctx.isAdmin) {
+  if (!ctx.user && !ctx.isStaff) {
     return res.status(401).json({ error: "Authentication required." });
   }
 
@@ -520,15 +636,14 @@ app.post("/api/tickets/:id/messages", (req, res) => {
 
   const ticket = db.tickets[ticketIdx];
   const isTicketOwner = ctx.user && ticket.userEmail.toLowerCase() === ctx.user.email.toLowerCase();
-  if (!ctx.isAdmin && !isTicketOwner) {
+  if (!ctx.isStaff && !isTicketOwner) {
     return res.status(403).json({ error: "Not allowed to post in this ticket." });
   }
 
-  const role = ctx.isAdmin && !isTicketOwner ? "admin" : "user";
-  const senderRank = ctx.user ? resolveRank(ctx.user) : RANKS.ADMIN;
+  const role = ctx.isStaff && !isTicketOwner ? "admin" : "user";
   const senderLabel = ctx.user
-    ? `${ctx.user.name} [${senderRank}]`
-    : "BotForge Team [Admin]";
+    ? `${ctx.user.name} [${ctx.rank}]`
+    : `BotForge Team [${ctx.rank}]`;
 
   const messages = Array.isArray(ticket.messages) ? [...ticket.messages] : [];
   messages.push({
@@ -547,8 +662,8 @@ app.post("/api/tickets/:id/messages", (req, res) => {
 
 app.patch("/api/tickets/:id/manage", (req, res) => {
   const ctx = parseSession(req);
-  if (!ctx.isAdmin) {
-    return res.status(403).json({ error: "Admin or Owner access required." });
+  if (!ctx.isStaff) {
+    return res.status(403).json({ error: "Staff access required." });
   }
 
   const validStatuses = ["Open", "In Progress", "Delivered"];
@@ -577,8 +692,8 @@ app.patch("/api/tickets/:id/manage", (req, res) => {
 
 app.delete("/api/tickets/:id", (req, res) => {
   const ctx = parseSession(req);
-  if (!ctx.isAdmin) {
-    return res.status(403).json({ error: "Admin or Owner access required." });
+  if (!ctx.canManage) {
+    return res.status(403).json({ error: "Only Admin or Ownership can delete tickets." });
   }
 
   const db = ensureDatabase();
@@ -593,7 +708,6 @@ app.delete("/api/tickets/:id", (req, res) => {
   res.json({ ok: true });
 });
 
-// Serve frontend
 app.get("*", (req, res) => {
   if (fs.existsSync(PUBLIC_HTML)) {
     return res.sendFile(PUBLIC_HTML);
