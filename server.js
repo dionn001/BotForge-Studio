@@ -65,21 +65,33 @@ function getFixedEmailRank(email) {
   return DEFAULT_EMAIL_RANKS[clean] || null;
 }
 
+function defaultMaintenance() {
+  return {
+    enabled: false,
+    reason: "Scheduled system & bot hosting maintenance.",
+    updatedAt: ""
+  };
+}
+
 function ensureDatabase() {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
 
-  let db = { users: [], tickets: [] };
+  let db = { users: [], tickets: [], maintenance: defaultMaintenance() };
   if (fs.existsSync(DB_FILE)) {
     try {
       const parsed = JSON.parse(fs.readFileSync(DB_FILE, "utf8"));
       db = {
         users: Array.isArray(parsed.users) ? parsed.users : [],
-        tickets: Array.isArray(parsed.tickets) ? parsed.tickets : []
+        tickets: Array.isArray(parsed.tickets) ? parsed.tickets : [],
+        maintenance: {
+          ...defaultMaintenance(),
+          ...(parsed.maintenance && typeof parsed.maintenance === "object" ? parsed.maintenance : {})
+        }
       };
     } catch {
-      db = { users: [], tickets: [] };
+      db = { users: [], tickets: [], maintenance: defaultMaintenance() };
     }
   }
 
@@ -284,6 +296,7 @@ function createSession({ email }) {
 // AUTH & SESSION ROUTES
 // ============================================================================
 app.get("/api/session", (req, res) => {
+  const db = ensureDatabase();
   const ctx = parseSession(req);
   res.json({
     authenticated: Boolean(ctx.user),
@@ -294,7 +307,8 @@ app.get("/api/session", (req, res) => {
     isAdmin: ctx.isStaff,
     isOwner: ctx.isOwner,
     banned: ctx.banned,
-    banReason: ctx.banReason
+    banReason: ctx.banReason,
+    maintenance: db.maintenance || defaultMaintenance()
   });
 });
 
@@ -411,6 +425,13 @@ app.put("/api/profile", (req, res) => {
     return res.status(401).json({ error: "Please log in first." });
   }
 
+  const db = ensureDatabase();
+  if (db.maintenance?.enabled && !ctx.isOwner) {
+    return res.status(503).json({
+      error: db.maintenance.reason || "Platform is currently in maintenance mode."
+    });
+  }
+
   const cleanName = String(req.body?.name || "").trim();
   const cleanDiscord = String(req.body?.discord || "").trim();
 
@@ -418,7 +439,6 @@ app.put("/api/profile", (req, res) => {
     return res.status(400).json({ error: "Display name cannot be empty." });
   }
 
-  const db = ensureDatabase();
   const idx = db.users.findIndex((u) => u.email.toLowerCase() === ctx.user.email.toLowerCase());
   if (idx === -1) {
     return res.status(404).json({ error: "User not found." });
@@ -461,6 +481,26 @@ app.post("/api/admin/login", (req, res) => {
   return res.status(401).json({
     error: "Password unlock is disabled for Owner. Sign in with your email account instead."
   });
+});
+
+app.post("/api/admin/maintenance", (req, res) => {
+  const ctx = parseSession(req);
+  if (!ctx.isOwner) {
+    return res.status(403).json({ error: "Only Ownership can toggle maintenance mode." });
+  }
+
+  const enabled = Boolean(req.body?.enabled);
+  const reason = String(req.body?.reason || "").trim() || "Scheduled system & bot hosting maintenance.";
+
+  const db = ensureDatabase();
+  db.maintenance = {
+    enabled,
+    reason,
+    updatedAt: nowLabel()
+  };
+  saveDatabase(db);
+
+  res.json({ maintenance: db.maintenance });
 });
 
 app.get("/api/admin/users", (req, res) => {
@@ -579,7 +619,8 @@ app.get("/api/admin/backup", (req, res) => {
   res.json({
     exportedAt: new Date().toISOString(),
     users: db.users.map(sanitizeUser),
-    tickets: db.tickets
+    tickets: db.tickets,
+    maintenance: db.maintenance
   });
 });
 
@@ -591,7 +632,7 @@ app.post("/api/admin/reset-data", (req, res) => {
 
   const db = ensureDatabase();
   const ownerOnly = db.users.filter((u) => u.email.toLowerCase() === OWNER_EMAIL);
-  const freshDb = { users: ownerOnly, tickets: [] };
+  const freshDb = { users: ownerOnly, tickets: [], maintenance: defaultMaintenance() };
   saveDatabase(freshDb);
   res.json({ ok: true, users: freshDb.users.map(sanitizeUser), tickets: [] });
 });
@@ -628,6 +669,13 @@ app.post("/api/tickets", (req, res) => {
     return res.status(401).json({ error: "Please log in to create a ticket." });
   }
 
+  const db = ensureDatabase();
+  if (db.maintenance?.enabled && !ctx.isOwner) {
+    return res.status(503).json({
+      error: db.maintenance.reason || "New tickets are paused during maintenance mode."
+    });
+  }
+
   const botType = String(req.body?.botType || "Custom Bot").trim();
   const priority = req.body?.priority === "High" ? "High" : "Normal";
   const serverName = String(req.body?.serverName || "").trim() || "Not specified";
@@ -637,7 +685,6 @@ app.post("/api/tickets", (req, res) => {
     return res.status(400).json({ error: "Please describe your bot features." });
   }
 
-  const db = ensureDatabase();
   const userIdx = db.users.findIndex((u) => u.email.toLowerCase() === ctx.user.email.toLowerCase());
   if (userIdx === -1) {
     return res.status(404).json({ error: "User account not found." });
@@ -699,12 +746,18 @@ app.post("/api/tickets/:id/messages", (req, res) => {
     return res.status(401).json({ error: "Authentication required." });
   }
 
+  const db = ensureDatabase();
+  if (db.maintenance?.enabled && !ctx.isOwner) {
+    return res.status(503).json({
+      error: db.maintenance.reason || "Ticket chat is paused during maintenance mode."
+    });
+  }
+
   const text = String(req.body?.text || "").trim();
   if (!text) {
     return res.status(400).json({ error: "Message text cannot be empty." });
   }
 
-  const db = ensureDatabase();
   const ticketIdx = db.tickets.findIndex((t) => t.id === req.params.id);
   if (ticketIdx === -1) {
     return res.status(404).json({ error: "Ticket not found." });
