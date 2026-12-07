@@ -193,13 +193,6 @@ async function ensureSeedData() {
   return stateDoc.maintenance || defaultMaintenance();
 }
 
-function computeAutoRank(botsOrdered) {
-  const count = Number(botsOrdered) || 0;
-  if (count >= 3) return RANKS.PRO_COMMUNITY;
-  if (count >= 1) return RANKS.BUILDER;
-  return RANKS.STARTER;
-}
-
 function resolveRank(user) {
   if (!user) return RANKS.STARTER;
   if (user.email.toLowerCase() === OWNER_EMAIL) return RANKS.OWNERSHIP;
@@ -210,7 +203,7 @@ function resolveRank(user) {
   if (user.rankOverride && user.rankOverride !== "AUTO") {
     return user.rankOverride;
   }
-  return computeAutoRank(user.botsOrdered);
+  return RANKS.STARTER;
 }
 
 function isStaffRank(rankName) {
