@@ -6,7 +6,6 @@ const path = require("path");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin123";
 const LEAD_DEV_EMAIL = (process.env.LEAD_DEV_EMAIL || "dog.expert900@gmail.com").trim().toLowerCase();
 const LEAD_DEV_PASSWORD = process.env.LEAD_DEV_PASSWORD || "";
 const OWNER_EMAIL = (process.env.OWNER_EMAIL || "dionvantrimpont6@gmail.com").trim().toLowerCase();
@@ -94,6 +93,8 @@ function ensureDatabase() {
     botsOrdered: ownerIdx >= 0 ? db.users[ownerIdx].botsOrdered || 0 : 0,
     freeBotUsed: ownerIdx >= 0 ? Boolean(db.users[ownerIdx].freeBotUsed) : false,
     rankOverride: RANKS.OWNERSHIP,
+    banned: false,
+    banReason: "",
     createdAt: ownerIdx >= 0 ? db.users[ownerIdx].createdAt : nowLabel()
   };
 
@@ -123,6 +124,8 @@ function ensureDatabase() {
       botsOrdered: 0,
       freeBotUsed: false,
       rankOverride: RANKS.LEAD_DEV,
+      banned: false,
+      banReason: "",
       createdAt: nowLabel()
     });
   }
@@ -147,11 +150,11 @@ function computeAutoRank(botsOrdered) {
 
 function resolveRank(user) {
   if (!user) return RANKS.STARTER;
+  if (user.email.toLowerCase() === OWNER_EMAIL) return RANKS.OWNERSHIP;
   const fixedRank = getFixedEmailRank(user.email);
   if (fixedRank && (!user.rankOverride || user.rankOverride === "AUTO")) {
     return fixedRank;
   }
-  if (user.email.toLowerCase() === OWNER_EMAIL) return RANKS.OWNERSHIP;
   if (user.rankOverride && user.rankOverride !== "AUTO") {
     return user.rankOverride;
   }
@@ -162,12 +165,14 @@ function isStaffRank(rankName) {
   return STAFF_RANKS.has(rankName);
 }
 
-function canManageRanks(rankName) {
-  return rankName === RANKS.ADMIN || rankName === RANKS.OWNERSHIP;
+function isOwnerUser(user) {
+  if (!user) return false;
+  return user.email.toLowerCase() === OWNER_EMAIL || resolveRank(user) === RANKS.OWNERSHIP;
 }
 
 function sanitizeUser(user) {
   const rank = resolveRank(user);
+  const owner = isOwnerUser(user);
   return {
     id: user.id,
     name: user.name,
@@ -177,13 +182,25 @@ function sanitizeUser(user) {
     freeBotUsed: Boolean(user.freeBotUsed),
     rankOverride: user.rankOverride || "AUTO",
     rank,
+    banned: Boolean(user.banned),
+    banReason: user.banReason || "",
     isStaff: isStaffRank(rank),
-    canManage: canManageRanks(rank),
+    canManage: owner,
+    isOwner: owner,
     createdAt: user.createdAt || ""
   };
 }
 
 const sessions = new Map();
+
+function revokeSessionsForEmail(email) {
+  const target = String(email || "").trim().toLowerCase();
+  for (const [token, sess] of sessions.entries()) {
+    if (sess.email && sess.email.toLowerCase() === target) {
+      sessions.delete(token);
+    }
+  }
+}
 
 function parseSession(req) {
   const authHeader = req.headers.authorization || "";
@@ -196,7 +213,9 @@ function parseSession(req) {
       isStaff: false,
       canManage: false,
       isAdmin: false,
-      isOwner: false
+      isOwner: false,
+      banned: false,
+      banReason: ""
     };
   }
 
@@ -206,29 +225,57 @@ function parseSession(req) {
     ? db.users.find((u) => u.email.toLowerCase() === sess.email.toLowerCase()) || null
     : null;
 
-  const userRank = user ? resolveRank(user) : sess.rankOverride || RANKS.STARTER;
-  const isOwner = Boolean(user && user.email.toLowerCase() === OWNER_EMAIL) || userRank === RANKS.OWNERSHIP;
-  const canManage = Boolean(sess.canManage || canManageRanks(userRank) || isOwner);
-  const isStaff = Boolean(sess.isStaff || isStaffRank(userRank) || canManage);
+  if (!user) {
+    sessions.delete(token);
+    return {
+      token: null,
+      user: null,
+      rank: RANKS.STARTER,
+      isStaff: false,
+      canManage: false,
+      isAdmin: false,
+      isOwner: false,
+      banned: false,
+      banReason: ""
+    };
+  }
+
+  if (user.banned) {
+    sessions.delete(token);
+    return {
+      token: null,
+      user: null,
+      rank: RANKS.STARTER,
+      isStaff: false,
+      canManage: false,
+      isAdmin: false,
+      isOwner: false,
+      banned: true,
+      banReason: user.banReason || "Your account has been banned."
+    };
+  }
+
+  const userRank = resolveRank(user);
+  const owner = isOwnerUser(user);
+  const staff = isStaffRank(userRank) || owner;
 
   return {
     token,
     user,
     rank: userRank,
-    isStaff,
-    canManage,
-    isAdmin: isStaff,
-    isOwner
+    isStaff: staff,
+    canManage: owner,
+    isAdmin: staff,
+    isOwner: owner,
+    banned: false,
+    banReason: ""
   };
 }
 
-function createSession({ email = null, isStaff = false, canManage = false, rankOverride = null }) {
+function createSession({ email }) {
   const token = crypto.randomBytes(24).toString("hex");
   sessions.set(token, {
-    email,
-    isStaff: Boolean(isStaff),
-    canManage: Boolean(canManage),
-    rankOverride
+    email: String(email || "").trim().toLowerCase()
   });
   return token;
 }
@@ -245,7 +292,9 @@ app.get("/api/session", (req, res) => {
     isStaff: ctx.isStaff,
     canManage: ctx.canManage,
     isAdmin: ctx.isStaff,
-    isOwner: ctx.isOwner
+    isOwner: ctx.isOwner,
+    banned: ctx.banned,
+    banReason: ctx.banReason
   });
 });
 
@@ -259,7 +308,13 @@ app.post("/api/auth/register", (req, res) => {
   }
 
   const db = ensureDatabase();
-  if (db.users.some((u) => u.email.toLowerCase() === cleanEmail)) {
+  const existing = db.users.find((u) => u.email.toLowerCase() === cleanEmail);
+  if (existing) {
+    if (existing.banned) {
+      return res.status(403).json({
+        error: `This email is banned.${existing.banReason ? ` Reason: ${existing.banReason}` : ""}`
+      });
+    }
     return res.status(409).json({ error: "An account with this email already exists." });
   }
 
@@ -273,6 +328,8 @@ app.post("/api/auth/register", (req, res) => {
     botsOrdered: 0,
     freeBotUsed: false,
     rankOverride: fixedRank || "AUTO",
+    banned: false,
+    banReason: "",
     createdAt: nowLabel()
   };
 
@@ -281,17 +338,17 @@ app.post("/api/auth/register", (req, res) => {
 
   const resolved = resolveRank(newUser);
   const staff = isStaffRank(resolved);
-  const manager = canManageRanks(resolved);
-  const token = createSession({ email: newUser.email, isStaff: staff, canManage: manager });
+  const owner = isOwnerUser(newUser);
+  const token = createSession({ email: newUser.email });
 
   res.status(201).json({
     token,
     user: sanitizeUser(newUser),
     rank: resolved,
     isStaff: staff,
-    canManage: manager,
+    canManage: owner,
     isAdmin: staff,
-    isOwner: resolved === RANKS.OWNERSHIP
+    isOwner: owner
   });
 });
 
@@ -311,6 +368,12 @@ app.post("/api/auth/login", (req, res) => {
     return res.status(401).json({ error: "Invalid email or password." });
   }
 
+  if (found.banned) {
+    return res.status(403).json({
+      error: `Your account is banned.${found.banReason ? ` Reason: ${found.banReason}` : ""}`
+    });
+  }
+
   const fixedRank = getFixedEmailRank(found.email);
   if (fixedRank && (!found.rankOverride || found.rankOverride === "AUTO")) {
     db.users[idx] = { ...found, rankOverride: fixedRank };
@@ -320,17 +383,17 @@ app.post("/api/auth/login", (req, res) => {
   const activeUser = db.users[idx];
   const resolved = resolveRank(activeUser);
   const staff = isStaffRank(resolved);
-  const manager = canManageRanks(resolved);
-  const token = createSession({ email: activeUser.email, isStaff: staff, canManage: manager });
+  const owner = isOwnerUser(activeUser);
+  const token = createSession({ email: activeUser.email });
 
   res.json({
     token,
     user: sanitizeUser(activeUser),
     rank: resolved,
     isStaff: staff,
-    canManage: manager,
+    canManage: owner,
     isAdmin: staff,
-    isOwner: resolved === RANKS.OWNERSHIP
+    isOwner: owner
   });
 });
 
@@ -372,53 +435,21 @@ app.put("/api/profile", (req, res) => {
 });
 
 // ============================================================================
-// STAFF / ADMIN / OWNER MANAGEMENT ROUTES
+// STAFF / OWNER MANAGEMENT ROUTES
 // ============================================================================
 app.post("/api/admin/login", (req, res) => {
   const enteredPassword = String(req.body?.password || "");
   const db = ensureDatabase();
-  const ctx = parseSession(req);
-
-  if (enteredPassword === OWNER_PASSWORD) {
-    const ownerUser = db.users.find((u) => u.email.toLowerCase() === OWNER_EMAIL);
-    const token = createSession({ email: OWNER_EMAIL, isStaff: true, canManage: true });
-    return res.json({
-      token,
-      user: ownerUser ? sanitizeUser(ownerUser) : null,
-      rank: RANKS.OWNERSHIP,
-      isStaff: true,
-      canManage: true,
-      isAdmin: true,
-      isOwner: true
-    });
-  }
-
-  if (enteredPassword === ADMIN_PASSWORD) {
-    const email = ctx.user ? ctx.user.email : null;
-    const token = createSession({ email, isStaff: true, canManage: true, rankOverride: RANKS.ADMIN });
-    return res.json({
-      token,
-      user: ctx.user ? sanitizeUser(ctx.user) : null,
-      rank: RANKS.ADMIN,
-      isStaff: true,
-      canManage: true,
-      isAdmin: true,
-      isOwner: Boolean(email && email.toLowerCase() === OWNER_EMAIL)
-    });
-  }
 
   if (LEAD_DEV_PASSWORD && enteredPassword === LEAD_DEV_PASSWORD) {
-    const leadUser = db.users.find((u) => u.email.toLowerCase() === LEAD_DEV_EMAIL) || ctx.user || null;
-    const sessionEmail = leadUser ? leadUser.email : LEAD_DEV_EMAIL;
-    const token = createSession({
-      email: sessionEmail,
-      isStaff: true,
-      canManage: false,
-      rankOverride: RANKS.LEAD_DEV
-    });
+    const leadUser = db.users.find((u) => u.email.toLowerCase() === LEAD_DEV_EMAIL);
+    if (!leadUser || leadUser.banned) {
+      return res.status(403).json({ error: "Lead Dev account unavailable." });
+    }
+    const token = createSession({ email: leadUser.email });
     return res.json({
       token,
-      user: leadUser ? sanitizeUser(leadUser) : null,
+      user: sanitizeUser(leadUser),
       rank: RANKS.LEAD_DEV,
       isStaff: true,
       canManage: false,
@@ -427,7 +458,9 @@ app.post("/api/admin/login", (req, res) => {
     });
   }
 
-  return res.status(401).json({ error: "Invalid password. Log in with your email account to get your assigned rank." });
+  return res.status(401).json({
+    error: "Password unlock is disabled for Owner. Sign in with your email account instead."
+  });
 });
 
 app.get("/api/admin/users", (req, res) => {
@@ -441,8 +474,8 @@ app.get("/api/admin/users", (req, res) => {
 
 app.post("/api/admin/users/rank", (req, res) => {
   const ctx = parseSession(req);
-  if (!ctx.canManage) {
-    return res.status(403).json({ error: "Only Admin or Ownership can assign ranks." });
+  if (!ctx.isOwner) {
+    return res.status(403).json({ error: "Only Ownership can assign ranks." });
   }
 
   const targetEmail = String(req.body?.email || "").trim().toLowerCase();
@@ -471,10 +504,48 @@ app.post("/api/admin/users/rank", (req, res) => {
   res.json({ user: sanitizeUser(db.users[idx]) });
 });
 
+app.post("/api/admin/users/ban", (req, res) => {
+  const ctx = parseSession(req);
+  if (!ctx.isOwner) {
+    return res.status(403).json({ error: "Only Ownership can ban or unban users." });
+  }
+
+  const targetEmail = String(req.body?.email || "").trim().toLowerCase();
+  const banned = Boolean(req.body?.banned);
+  const banReason = String(req.body?.reason || "").trim();
+
+  if (!targetEmail) {
+    return res.status(400).json({ error: "Target email is required." });
+  }
+
+  if (targetEmail === OWNER_EMAIL) {
+    return res.status(400).json({ error: "The main Owner account cannot be banned." });
+  }
+
+  const db = ensureDatabase();
+  const idx = db.users.findIndex((u) => u.email.toLowerCase() === targetEmail);
+  if (idx === -1) {
+    return res.status(404).json({ error: "No user found with that email." });
+  }
+
+  db.users[idx] = {
+    ...db.users[idx],
+    banned,
+    banReason: banned ? (banReason || "Banned by Owner") : ""
+  };
+  saveDatabase(db);
+
+  if (banned) {
+    revokeSessionsForEmail(targetEmail);
+  }
+
+  res.json({ user: sanitizeUser(db.users[idx]) });
+});
+
 app.post("/api/admin/users/free-bot", (req, res) => {
   const ctx = parseSession(req);
-  if (!ctx.canManage) {
-    return res.status(403).json({ error: "Only Admin or Ownership can change free-bot status." });
+  if (!ctx.isOwner) {
+    return res.status(403).json({ error: "Only Ownership can change free-bot status." });
   }
 
   const targetEmail = String(req.body?.email || "").trim().toLowerCase();
@@ -501,8 +572,8 @@ app.post("/api/admin/users/free-bot", (req, res) => {
 
 app.get("/api/admin/backup", (req, res) => {
   const ctx = parseSession(req);
-  if (!ctx.canManage) {
-    return res.status(403).json({ error: "Admin or Ownership access required." });
+  if (!ctx.isOwner) {
+    return res.status(403).json({ error: "Ownership access required." });
   }
   const db = ensureDatabase();
   res.json({
@@ -542,7 +613,8 @@ app.get("/api/tickets", (req, res) => {
       const ownerOfTicket = userMap.get(t.userEmail.toLowerCase());
       return {
         ...t,
-        userRank: ownerOfTicket ? resolveRank(ownerOfTicket) : t.userRank || RANKS.STARTER
+        userRank: ownerOfTicket ? resolveRank(ownerOfTicket) : t.userRank || RANKS.STARTER,
+        userBanned: Boolean(ownerOfTicket && ownerOfTicket.banned)
       };
     }
   );
@@ -572,6 +644,10 @@ app.post("/api/tickets", (req, res) => {
   }
 
   const currentUser = db.users[userIdx];
+  if (currentUser.banned) {
+    return res.status(403).json({ error: "Your account is banned from creating tickets." });
+  }
+
   const isFree = !currentUser.freeBotUsed;
   const price = isFree ? "$0.00 (Free)" : "$1.00";
   const rank = resolveRank(currentUser);
@@ -692,8 +768,8 @@ app.patch("/api/tickets/:id/manage", (req, res) => {
 
 app.delete("/api/tickets/:id", (req, res) => {
   const ctx = parseSession(req);
-  if (!ctx.canManage) {
-    return res.status(403).json({ error: "Only Admin or Ownership can delete tickets." });
+  if (!ctx.isOwner) {
+    return res.status(403).json({ error: "Only Ownership can delete tickets." });
   }
 
   const db = ensureDatabase();
