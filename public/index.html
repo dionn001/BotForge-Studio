@@ -650,15 +650,26 @@
     .modal-backdrop.open { display: flex; }
 
     #maintenanceModal { z-index: 80; }
+    #banModal { z-index: 90; }
 
     .modal-card {
       width: 100%;
-      max-width: 440px;
+      max-width: 460px;
       background: var(--surface);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-lg);
       padding: 24px;
       box-shadow: var(--shadow);
+    }
+
+    .ban-modal-card {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
     }
 
     .maintenance-modal-badge {
@@ -673,6 +684,42 @@
       color: #fde68a;
       border: 1px solid rgba(245, 158, 11, 0.45);
       margin-bottom: 12px;
+    }
+
+    .ban-modal-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: rgba(245, 158, 11, 0.14);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      margin-bottom: 14px;
+    }
+
+    .ban-modal-heading {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 10px;
+      line-height: 1.25;
+    }
+
+    .ban-modal-reason {
+      color: var(--text-soft);
+      font-size: 0.96rem;
+      margin-bottom: 12px;
+    }
+
+    .ban-modal-meta {
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-bottom: 20px;
     }
 
     .cookie-banner {
@@ -1210,6 +1257,23 @@
     </footer>
   </div>
 
+  <!-- Ban Modal (opvallende melding midden op het scherm) -->
+  <div id="banModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="banModalHeading">
+    <div class="ban-modal-card">
+      <div class="ban-modal-badge">BANNED</div>
+      <h2 id="banModalHeading" class="ban-modal-heading">you are banned for ..</h2>
+      <p id="banModalReason" class="ban-modal-reason">
+        Violation of platform rules.
+      </p>
+      <p id="banModalMeta" class="ban-modal-meta">
+        Your account, IP address, or Discord login is blocked from BotForge Studio. New accounts, tickets, and chat messages are disabled.
+      </p>
+      <div style="display: flex; justify-content: flex-end; gap: 8px;">
+        <button id="closeBanModalBtn" class="btn btn-secondary btn-sm" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Maintenance Screen Modal -->
   <div id="maintenanceModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="maintenanceModalTitle">
     <div class="modal-card">
@@ -1363,15 +1427,26 @@
       }
     }
 
-    function showBanScreen(message) {
+    function showBanScreen(reasonText) {
+      const cleanReason = String(reasonText || "Violation of platform rules").trim();
       const banner = el("banAlertBanner");
-      const reasonEl = el("banAlertReasonText");
-      if (banner && reasonEl) {
-        reasonEl.textContent = message || "Je account of IP-adres is geblokkeerd van BotForge Studio.";
+      const bannerReason = el("banAlertReasonText");
+      if (banner && bannerReason) {
+        bannerReason.textContent = `you are banned for ${cleanReason}`;
         banner.classList.remove("hidden");
       }
+
+      const modal = el("banModal");
+      const heading = el("banModalHeading");
+      const modalReason = el("banModalReason");
+      if (modal && heading && modalReason) {
+        heading.textContent = "you are banned for ..";
+        modalReason.textContent = cleanReason;
+        modal.classList.add("open");
+      }
+
       el("authFeedback").style.color = "#fca5a5";
-      el("authFeedback").textContent = message || "Je bent gebanned.";
+      el("authFeedback").textContent = `you are banned for ${cleanReason}`;
     }
 
     function hideBanScreen() {
@@ -1379,7 +1454,15 @@
       if (banner) {
         banner.classList.add("hidden");
       }
+      const modal = el("banModal");
+      if (modal) {
+        modal.classList.remove("open");
+      }
     }
+
+    el("closeBanModalBtn").addEventListener("click", () => {
+      el("banModal").classList.remove("open");
+    });
 
     el("cookieAcceptAllBtn").addEventListener("click", () => {
       setCookie(CONSENT_COOKIE_NAME, "all", 180);
@@ -2129,7 +2212,7 @@
             appState.isAdmin = false;
             appState.canManage = false;
             appState.isOwner = false;
-            showBanScreen(sess.banReason || "Je account of IP-adres is gebanned.");
+            showBanScreen(sess.banReason || "Violation of platform rules");
           } else {
             hideBanScreen();
             appState.user = sess.user || null;
@@ -2184,7 +2267,7 @@
     const discordError = urlParams.get("discordError");
     if (discordError) {
       if (discordError === "banned") {
-        showBanScreen("Je bent gebanned van BotForge Studio.");
+        showBanScreen("Violation of platform rules");
       } else {
         el("authFeedback").style.color = "#fca5a5";
         el("authFeedback").textContent = "Discord login failed or was cancelled.";
