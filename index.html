@@ -9,7 +9,8 @@
       --bg: #0f1117;
       --surface: #171a24;
       --surface-2: #1f2433;
-      --border: #2c3347;
+      --surface-3: #262c3f;
+      --border: #2e364d;
       --text: #f1f5f9;
       --muted: #94a3b8;
       --primary: #5865f2;
@@ -34,7 +35,7 @@
     }
 
     .container {
-      max-width: 1000px;
+      max-width: 1060px;
       margin: 0 auto;
       padding: 24px 16px 64px;
     }
@@ -53,7 +54,7 @@
     }
 
     .brand {
-      font-size: 1.2rem;
+      font-size: 1.25rem;
       font-weight: 800;
       letter-spacing: 0.2px;
     }
@@ -70,7 +71,7 @@
     }
 
     .hero {
-      background: linear-gradient(135deg, rgba(88, 101, 242, 0.18), rgba(23, 26, 36, 0.95));
+      background: linear-gradient(135deg, rgba(88, 101, 242, 0.2), rgba(23, 26, 36, 0.96));
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 28px 24px;
@@ -84,7 +85,7 @@
 
     .hero p {
       color: var(--muted);
-      max-width: 740px;
+      max-width: 760px;
       margin-bottom: 16px;
     }
 
@@ -170,19 +171,30 @@
       font-size: 0.95rem;
     }
 
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
     textarea {
-      min-height: 90px;
+      min-height: 88px;
       resize: vertical;
     }
 
     .btn {
-      padding: 10px 16px;
+      padding: 9px 15px;
       border-radius: 10px;
       border: none;
       font-weight: 700;
       cursor: pointer;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       transition: 0.15s ease;
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.82rem;
+      border-radius: 8px;
     }
 
     .btn-primary {
@@ -201,7 +213,7 @@
     }
 
     .btn-secondary:hover {
-      background: #272d40;
+      background: var(--surface-3);
     }
 
     .btn-warning {
@@ -212,6 +224,16 @@
     .btn-success {
       background: var(--success);
       color: #052e16;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.28);
     }
 
     .discord-coming-soon {
@@ -248,9 +270,66 @@
       font-weight: 700;
     }
 
+    .admin-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .stat-box .num {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .stat-box .lbl {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .filter-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .filter-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
     .ticket-list {
       display: grid;
-      gap: 12px;
+      gap: 14px;
     }
 
     .ticket-item {
@@ -270,17 +349,63 @@
     }
 
     .status {
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 700;
       padding: 4px 10px;
       border-radius: 999px;
-      background: rgba(245, 158, 11, 0.15);
+      background: rgba(245, 158, 11, 0.16);
       color: #fcd34d;
     }
 
+    .status.progress {
+      background: rgba(88, 101, 242, 0.2);
+      color: #c7d2fe;
+    }
+
     .status.delivered {
-      background: rgba(34, 197, 94, 0.15);
+      background: rgba(34, 197, 94, 0.16);
       color: #86efac;
+    }
+
+    .invite-banner {
+      margin: 10px 0;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(34, 197, 94, 0.1);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      font-size: 0.9rem;
+      word-break: break-all;
+    }
+
+    .messages-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: grid;
+      gap: 8px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    .msg-bubble {
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border-left: 3px solid var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .msg-bubble.admin-msg {
+      border-left-color: var(--primary);
+      background: rgba(88, 101, 242, 0.12);
+    }
+
+    .msg-meta {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 3px;
     }
 
     .reply-box {
@@ -289,13 +414,10 @@
       border-top: 1px solid var(--border);
     }
 
-    .admin-reply-view {
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: rgba(88, 101, 242, 0.12);
-      border-left: 3px solid var(--primary);
-      font-size: 0.9rem;
+    .admin-controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
     }
 
     .msg-feedback {
@@ -304,11 +426,10 @@
       font-weight: 600;
     }
 
-    /* Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.7);
+      background: rgba(0, 0, 0, 0.72);
       display: none;
       align-items: center;
       justify-content: center;
@@ -339,7 +460,7 @@
     <header>
       <div class="brand">Bot<span>Forge</span> Studio</div>
       <div class="header-actions">
-        <span id="adminBadge" class="badge hidden" style="border-color: var(--warning); color: #fcd34d;">Admin Mode Active</span>
+        <span id="adminBadge" class="badge hidden" style="border-color: var(--warning); color: #fcd34d;">Admin Mode</span>
         <button id="adminToggleBtn" class="btn btn-warning" type="button">Admin Login</button>
         <button id="logoutBtn" class="btn btn-secondary hidden" type="button">Log Out</button>
       </div>
@@ -349,21 +470,21 @@
       <h1>Custom Discord Bots Built to Perfection</h1>
       <p>
         Your <strong>first bot is 100% free ($0.00)</strong>. Every extra bot after that is only <strong>$1.00</strong>.
-        <strong>We handle the hosting for you</strong>—zero server headaches for your community.
+        <strong>We handle the hosting for you</strong>—zero server worries for your server.
       </p>
       <div class="badges">
         <div class="badge free">1st Bot Free ($0.00)</div>
         <div class="badge">Extra Bots: $1.00</div>
         <div class="badge host">Hosting Included by Us</div>
-        <div class="badge">Ticket Support System</div>
+        <div class="badge">Live Ticket Chat</div>
       </div>
     </section>
 
-    <!-- AUTH SECTION (Login / Register with Email + Discord Coming Soon) -->
+    <!-- LOGIN / REGISTER -->
     <section id="authSection" class="card">
       <h2>Account Login or Sign Up</h2>
       <p style="color: var(--muted); margin-bottom: 14px;">
-        Log in or create an account with your email to open a ticket and claim your free first bot. We take care of hosting for you.
+        Sign in or create an account with your email to open a ticket and claim your free first bot. We host your bot for you.
       </p>
 
       <div class="tabs">
@@ -397,14 +518,50 @@
       <div id="authFeedback" class="msg-feedback"></div>
     </section>
 
-    <!-- LOGGED-IN USER PORTAL -->
+    <!-- ADMIN PANEL -->
+    <section id="adminPanel" class="card hidden">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px;">
+        <h2 style="margin: 0;">Admin Control Panel</h2>
+        <button id="resetDemoDataBtn" class="btn btn-danger btn-sm" type="button">Clear All Local Data</button>
+      </div>
+
+      <div class="admin-stats">
+        <div class="stat-box">
+          <div id="statTotal" class="num">0</div>
+          <div class="lbl">Total Tickets</div>
+        </div>
+        <div class="stat-box">
+          <div id="statOpen" class="num">0</div>
+          <div class="lbl">Open Tickets</div>
+        </div>
+        <div class="stat-box">
+          <div id="statProgress" class="num">0</div>
+          <div class="lbl">In Progress</div>
+        </div>
+        <div class="stat-box">
+          <div id="statDelivered" class="num">0</div>
+          <div class="lbl">Delivered</div>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 0;">
+        <label for="resetUserEmail">Reset Free-Bot Eligibility for User Email</label>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <input id="resetUserEmail" type="email" placeholder="user@example.com" style="flex: 1; min-width: 220px;" />
+          <button id="resetFreeBotBtn" class="btn btn-secondary" type="button">Grant Free Bot Again</button>
+        </div>
+        <div id="adminToolFeedback" class="msg-feedback"></div>
+      </div>
+    </section>
+
+    <!-- USER & TICKET PORTAL -->
     <section id="portalSection" class="hidden">
-      <div class="card">
+      <div id="createTicketCard" class="card">
         <div class="user-bar">
           <div>
             <div>Logged in as: <strong id="currentUserLabel"></strong></div>
             <div style="font-size: 0.88rem; color: var(--muted);">
-              Bots ordered: <strong id="userBotCount">0</strong> | Free bot used: <strong id="userFreeUsed">No</strong> | Hosting: <strong>Managed by Us</strong>
+              Bots ordered: <strong id="userBotCount">0</strong> • Free bot used: <strong id="userFreeUsed">No</strong> • Hosting: <strong>Included by Us</strong>
             </div>
           </div>
         </div>
@@ -425,16 +582,27 @@
 
           <div class="form-group">
             <label for="botDescription">Describe Your Bot Features</label>
-            <textarea id="botDescription" required placeholder="Tell us what commands and features you want. No need to worry about hosting—we handle it!"></textarea>
+            <textarea id="botDescription" required placeholder="Tell us what commands and features you want. We handle hosting for you!"></textarea>
           </div>
 
-          <button class="btn btn-primary" type="submit">Submit Ticket</button>
+          <button class="btn btn-primary" type="submit">Create Ticket</button>
         </form>
         <div id="ticketFeedback" class="msg-feedback"></div>
       </div>
 
       <div class="card">
         <h2 id="ticketsHeading">Your Tickets</h2>
+
+        <div class="toolbar">
+          <div class="filter-group">
+            <button class="filter-btn active" data-filter="All" type="button">All</button>
+            <button class="filter-btn" data-filter="Open" type="button">Open</button>
+            <button class="filter-btn" data-filter="In Progress" type="button">In Progress</button>
+            <button class="filter-btn" data-filter="Delivered" type="button">Delivered</button>
+          </div>
+          <input id="ticketSearch" type="search" placeholder="Search ticket ID, email, or bot type..." style="max-width: 280px;" />
+        </div>
+
         <div id="ticketsList" class="ticket-list"></div>
       </div>
     </section>
@@ -443,18 +611,18 @@
   <!-- ADMIN PASSWORD MODAL -->
   <div id="adminModal" class="modal-backdrop" aria-hidden="true">
     <div class="modal">
-      <h2 style="margin-bottom: 10px;">Admin Mode Login</h2>
+      <h2 style="margin-bottom: 10px;">Admin Mode Password</h2>
       <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 14px;">
-        Enter the admin password to manage and reply to tickets.
+        Enter your admin password to unlock the Admin Panel and manage tickets.
       </p>
       <form id="adminPasswordForm">
         <div class="form-group">
-          <label for="adminPasswordInput">Admin Password</label>
+          <label for="adminPasswordInput">Password</label>
           <input id="adminPasswordInput" type="password" required placeholder="Enter admin password" />
         </div>
         <div style="display: flex; gap: 10px; justify-content: flex-end;">
           <button id="cancelAdminModal" class="btn btn-secondary" type="button">Cancel</button>
-          <button class="btn btn-warning" type="submit">Unlock Admin Mode</button>
+          <button class="btn btn-warning" type="submit">Unlock Admin</button>
         </div>
         <div id="adminModalError" class="msg-feedback" style="color: var(--danger);"></div>
       </form>
@@ -462,21 +630,32 @@
   </div>
 
   <script>
-    // Pas dit wachtwoord aan naar een eigen sterk wachtwoord
+    // Verander dit wachtwoord naar je eigen wachtwoord
     const ADMIN_PASSWORD = "admin123";
 
-    const STORAGE_KEYS = {
-      users: "botforge_users_v1",
-      session: "botforge_session_v1",
-      tickets: "botforge_tickets_v1",
-      admin: "botforge_admin_v1"
+    const KEYS = {
+      users: "botforge_users_v2",
+      session: "botforge_session_v2",
+      tickets: "botforge_tickets_v2",
+      admin: "botforge_admin_v2"
     };
 
-    let mode = "login"; // "login" or "register"
+    let authMode = "login";
+    let statusFilter = "All";
+    let searchQuery = "";
 
     const $ = (id) => document.getElementById(id);
 
-    function loadData(key, fallback) {
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function loadJSON(key, fallback) {
       try {
         const raw = localStorage.getItem(key);
         return raw ? JSON.parse(raw) : fallback;
@@ -485,36 +664,33 @@
       }
     }
 
-    function saveData(key, value) {
-      localStorage.setItem(key, JSON.stringify(value));
+    function saveJSON(key, val) {
+      localStorage.setItem(key, JSON.stringify(val));
     }
 
     async function hashPassword(password) {
-      const encoder = new TextEncoder();
-      const data = encoder.encode(password);
-      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-      const hashArray = Array.from(new Uint8Array(hashBuffer));
-      return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(password));
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
     }
 
     function getCurrentUser() {
-      const email = loadData(STORAGE_KEYS.session, null);
+      const email = loadJSON(KEYS.session, null);
       if (!email) return null;
-      const users = loadData(STORAGE_KEYS.users, []);
+      const users = loadJSON(KEYS.users, []);
       return users.find((u) => u.email.toLowerCase() === email.toLowerCase()) || null;
     }
 
     function isAdmin() {
-      return loadData(STORAGE_KEYS.admin, false) === true;
+      return loadJSON(KEYS.admin, false) === true;
     }
 
-    function getTicketPriceForUser(user) {
+    function getPriceLabel(user) {
       if (!user) return "$0.00";
       return user.freeBotUsed ? "$1.00 (Hosted by Us)" : "$0.00 (First Bot Free • Hosted by Us)";
     }
 
-    function setAuthMode(newMode) {
-      mode = newMode;
+    function setAuthMode(mode) {
+      authMode = mode;
       $("tabLogin").classList.toggle("active", mode === "login");
       $("tabRegister").classList.toggle("active", mode === "register");
       $("nameGroup").classList.toggle("hidden", mode !== "register");
@@ -530,13 +706,16 @@
       const email = $("authEmail").value.trim().toLowerCase();
       const password = $("authPassword").value;
       const name = $("authName").value.trim();
-      const users = loadData(STORAGE_KEYS.users, []);
+
+      if (!email || !password) return;
+
+      const users = loadJSON(KEYS.users, []);
       const hashed = await hashPassword(password);
 
-      if (mode === "register") {
+      if (authMode === "register") {
         if (users.some((u) => u.email.toLowerCase() === email)) {
           $("authFeedback").style.color = "var(--danger)";
-          $("authFeedback").textContent = "An account with this email already exists. Please log in.";
+          $("authFeedback").textContent = "This email is already registered. Please log in.";
           return;
         }
         const newUser = {
@@ -547,34 +726,34 @@
           freeBotUsed: false
         };
         users.push(newUser);
-        saveData(STORAGE_KEYS.users, users);
-        saveData(STORAGE_KEYS.session, email);
+        saveJSON(KEYS.users, users);
+        saveJSON(KEYS.session, email);
         $("authFeedback").style.color = "var(--success)";
-        $("authFeedback").textContent = "Account created! Welcome to BotForge Studio.";
-        renderApp();
+        $("authFeedback").textContent = "Account created!";
+        render();
       } else {
-        const found = users.find((u) => u.email.toLowerCase() === email);
-        if (!found || found.passwordHash !== hashed) {
+        const user = users.find((u) => u.email.toLowerCase() === email);
+        if (!user || user.passwordHash !== hashed) {
           $("authFeedback").style.color = "var(--danger)";
           $("authFeedback").textContent = "Invalid email or password.";
           return;
         }
-        saveData(STORAGE_KEYS.session, found.email);
+        saveJSON(KEYS.session, user.email);
         $("authFeedback").textContent = "";
-        renderApp();
+        render();
       }
     });
 
     $("logoutBtn").addEventListener("click", () => {
-      saveData(STORAGE_KEYS.session, null);
-      renderApp();
+      saveJSON(KEYS.session, null);
+      render();
     });
 
-    // Admin Mode met wachtwoord
+    // Admin Login / Logout
     $("adminToggleBtn").addEventListener("click", () => {
       if (isAdmin()) {
-        saveData(STORAGE_KEYS.admin, false);
-        renderApp();
+        saveJSON(KEYS.admin, false);
+        render();
       } else {
         $("adminPasswordInput").value = "";
         $("adminModalError").textContent = "";
@@ -589,17 +768,47 @@
 
     $("adminPasswordForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      const entered = $("adminPasswordInput").value;
-      if (entered === ADMIN_PASSWORD) {
-        saveData(STORAGE_KEYS.admin, true);
+      if ($("adminPasswordInput").value === ADMIN_PASSWORD) {
+        saveJSON(KEYS.admin, true);
         $("adminModal").classList.remove("open");
-        renderApp();
+        render();
       } else {
-        $("adminModalError").textContent = "Incorrect admin password.";
+        $("adminModalError").textContent = "Wrong admin password.";
       }
     });
 
-    // Ticket aanmaken
+    // Admin tools
+    $("resetFreeBotBtn").addEventListener("click", () => {
+      const targetEmail = $("resetUserEmail").value.trim().toLowerCase();
+      if (!targetEmail) return;
+      const users = loadJSON(KEYS.users, []);
+      let found = false;
+      const updated = users.map((u) => {
+        if (u.email.toLowerCase() === targetEmail) {
+          found = true;
+          return { ...u, freeBotUsed: false };
+        }
+        return u;
+      });
+      saveJSON(KEYS.users, updated);
+      $("adminToolFeedback").style.color = found ? "var(--success)" : "var(--danger)";
+      $("adminToolFeedback").textContent = found
+        ? `Free bot granted again for ${targetEmail}.`
+        : "User email not found.";
+      render();
+    });
+
+    $("resetDemoDataBtn").addEventListener("click", () => {
+      if (!confirm("Delete all local users and tickets?")) return;
+      localStorage.removeItem(KEYS.users);
+      localStorage.removeItem(KEYS.session);
+      localStorage.removeItem(KEYS.tickets);
+      $("adminToolFeedback").style.color = "var(--success)";
+      $("adminToolFeedback").textContent = "All local user and ticket data cleared.";
+      render();
+    });
+
+    // Create ticket
     $("ticketForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const user = getCurrentUser();
@@ -609,135 +818,242 @@
       const description = $("botDescription").value.trim();
       if (!description) return;
 
-      const isFree = !user.freeBotUsed;
-      const priceLabel = isFree ? "$0.00 (Free)" : "$1.00";
+      const price = user.freeBotUsed ? "$1.00" : "$0.00 (Free)";
+      const now = new Date().toLocaleString();
 
-      const tickets = loadData(STORAGE_KEYS.tickets, []);
-      const newTicket = {
+      const ticket = {
         id: "TCK-" + Math.floor(100000 + Math.random() * 900000),
         userEmail: user.email,
         userName: user.name,
         botType,
-        description,
-        price: priceLabel,
+        price,
         status: "Open",
-        reply: "",
-        createdAt: new Date().toLocaleString()
+        inviteLink: "",
+        createdAt: now,
+        messages: [
+          {
+            sender: user.name,
+            role: "user",
+            text: description,
+            time: now
+          }
+        ]
       };
 
-      tickets.unshift(newTicket);
-      saveData(STORAGE_KEYS.tickets, tickets);
+      const tickets = loadJSON(KEYS.tickets, []);
+      tickets.unshift(ticket);
+      saveJSON(KEYS.tickets, tickets);
 
-      const users = loadData(STORAGE_KEYS.users, []);
-      const updatedUsers = users.map((u) => {
-        if (u.email.toLowerCase() === user.email.toLowerCase()) {
-          return {
-            ...u,
-            botCount: (u.botCount || 0) + 1,
-            freeBotUsed: true
-          };
-        }
-        return u;
-      });
-      saveData(STORAGE_KEYS.users, updatedUsers);
+      const users = loadJSON(KEYS.users, []);
+      const updatedUsers = users.map((u) =>
+        u.email.toLowerCase() === user.email.toLowerCase()
+          ? { ...u, botCount: (u.botCount || 0) + 1, freeBotUsed: true }
+          : u
+      );
+      saveJSON(KEYS.users, updatedUsers);
 
       $("botDescription").value = "";
       $("ticketFeedback").style.color = "var(--success)";
-      $("ticketFeedback").textContent = `Ticket ${newTicket.id} created (${priceLabel} • Hosting handled by us).`;
-      renderApp();
+      $("ticketFeedback").textContent = `Ticket ${ticket.id} created (${price}).`;
+      render();
     });
 
-    function saveAdminReply(ticketId) {
-      const replyInput = document.getElementById("reply-" + ticketId);
-      const statusSelect = document.getElementById("status-" + ticketId);
-      if (!replyInput || !statusSelect) return;
-
-      const tickets = loadData(STORAGE_KEYS.tickets, []);
-      const updated = tickets.map((t) => {
-        if (t.id === ticketId) {
-          return {
-            ...t,
-            reply: replyInput.value.trim(),
-            status: statusSelect.value
-          };
-        }
-        return t;
+    // Filters & search
+    document.querySelectorAll(".filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        statusFilter = btn.dataset.filter;
+        document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderTickets(getCurrentUser(), isAdmin());
       });
-      saveData(STORAGE_KEYS.tickets, updated);
-      renderApp();
+    });
+
+    $("ticketSearch").addEventListener("input", (e) => {
+      searchQuery = e.target.value.trim().toLowerCase();
+      renderTickets(getCurrentUser(), isAdmin());
+    });
+
+    function sendTicketMessage(ticketId, role) {
+      const input = document.getElementById("msg-input-" + ticketId);
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) return;
+
+      const user = getCurrentUser();
+      const senderName = role === "admin" ? "Admin (BotForge)" : (user ? user.name : "User");
+      const time = new Date().toLocaleString();
+
+      const tickets = loadJSON(KEYS.tickets, []);
+      const updated = tickets.map((t) => {
+        if (t.id !== ticketId) return t;
+        const msgs = Array.isArray(t.messages) ? t.messages : [];
+        msgs.push({ sender: senderName, role, text, time });
+        return { ...t, messages: msgs };
+      });
+      saveJSON(KEYS.tickets, updated);
+      render();
+    }
+
+    function updateAdminTicketMeta(ticketId) {
+      const statusEl = document.getElementById("status-select-" + ticketId);
+      const inviteEl = document.getElementById("invite-input-" + ticketId);
+      if (!statusEl || !inviteEl) return;
+
+      const tickets = loadJSON(KEYS.tickets, []);
+      const updated = tickets.map((t) => {
+        if (t.id !== ticketId) return t;
+        return {
+          ...t,
+          status: statusEl.value,
+          inviteLink: inviteEl.value.trim()
+        };
+      });
+      saveJSON(KEYS.tickets, updated);
+      render();
+    }
+
+    function deleteTicket(ticketId) {
+      if (!confirm(`Delete ticket ${ticketId}?`)) return;
+      const tickets = loadJSON(KEYS.tickets, []).filter((t) => t.id !== ticketId);
+      saveJSON(KEYS.tickets, tickets);
+      render();
+    }
+
+    function updateAdminStats(allTickets) {
+      $("statTotal").textContent = allTickets.length;
+      $("statOpen").textContent = allTickets.filter((t) => t.status === "Open").length;
+      $("statProgress").textContent = allTickets.filter((t) => t.status === "In Progress").length;
+      $("statDelivered").textContent = allTickets.filter((t) => t.status === "Delivered").length;
     }
 
     function renderTickets(user, adminActive) {
-      const tickets = loadData(STORAGE_KEYS.tickets, []);
-      const listEl = $("ticketsList");
+      const allTickets = loadJSON(KEYS.tickets, []);
+      updateAdminStats(allTickets);
 
-      const visibleTickets = adminActive
-        ? tickets
-        : tickets.filter((t) => user && t.userEmail.toLowerCase() === user.email.toLowerCase());
+      let list = adminActive
+        ? allTickets
+        : allTickets.filter((t) => user && t.userEmail.toLowerCase() === user.email.toLowerCase());
+
+      if (statusFilter !== "All") {
+        list = list.filter((t) => t.status === statusFilter);
+      }
+
+      if (searchQuery) {
+        list = list.filter(
+          (t) =>
+            t.id.toLowerCase().includes(searchQuery) ||
+            t.userEmail.toLowerCase().includes(searchQuery) ||
+            t.botType.toLowerCase().includes(searchQuery)
+        );
+      }
 
       $("ticketsHeading").textContent = adminActive
-        ? `All Customer Tickets (${visibleTickets.length})`
-        : `Your Tickets (${visibleTickets.length})`;
+        ? `All Tickets (${list.length})`
+        : `Your Tickets (${list.length})`;
 
-      if (visibleTickets.length === 0) {
-        listEl.innerHTML = `<p style="color: var(--muted);">No tickets yet.</p>`;
+      if (list.length === 0) {
+        $("ticketsList").innerHTML = `<p style="color: var(--muted);">No matching tickets found.</p>`;
         return;
       }
 
-      listEl.innerHTML = visibleTickets
+      const activeRole = adminActive ? "admin" : "user";
+
+      $("ticketsList").innerHTML = list
         .map((t) => {
-          const statusClass = t.status === "Delivered" ? "status delivered" : "status";
+          const statusClass =
+            t.status === "Delivered"
+              ? "status delivered"
+              : t.status === "In Progress"
+              ? "status progress"
+              : "status";
+
+          const msgs = Array.isArray(t.messages) ? t.messages : [];
+          const messagesHtml = msgs
+            .map(
+              (m) => `
+              <div class="msg-bubble ${m.role === "admin" ? "admin-msg" : ""}">
+                <div class="msg-meta"><strong>${escapeHtml(m.sender)}</strong> • ${escapeHtml(m.time)}</div>
+                <div>${escapeHtml(m.text)}</div>
+              </div>
+            `
+            )
+            .join("");
+
           return `
             <div class="ticket-item">
               <div class="ticket-top">
                 <div>
-                  <strong>${t.id}</strong> • <span>${t.botType}</span> • <strong>${t.price}</strong>
+                  <strong>${escapeHtml(t.id)}</strong> • <span>${escapeHtml(t.botType)}</span> • <strong>${escapeHtml(t.price)}</strong>
                 </div>
-                <span class="${statusClass}">${t.status}</span>
+                <span class="${statusClass}">${escapeHtml(t.status)}</span>
               </div>
-              <div style="font-size: 0.85rem; color: var(--muted); margin-bottom: 8px;">
-                From: ${t.userName} (${t.userEmail}) • ${t.createdAt}
+
+              <div style="font-size: 0.85rem; color: var(--muted);">
+                Customer: ${escapeHtml(t.userName)} (${escapeHtml(t.userEmail)}) • ${escapeHtml(t.createdAt)}
               </div>
-              <p style="margin-bottom: 8px;">${t.description}</p>
+
               ${
-                t.reply
-                  ? `<div class="admin-reply-view"><strong>Developer Reply:</strong> ${t.reply}</div>`
+                t.inviteLink
+                  ? `<div class="invite-banner"><strong>Bot Invite / Hosting Ready:</strong> ${escapeHtml(t.inviteLink)}</div>`
                   : ""
               }
-              ${
-                adminActive
-                  ? `
-                <div class="reply-box">
-                  <div class="form-group">
-                    <label for="status-${t.id}">Ticket Status</label>
-                    <select id="status-${t.id}">
-                      <option value="Open" ${t.status === "Open" ? "selected" : ""}>Open</option>
-                      <option value="In Progress" ${t.status === "In Progress" ? "selected" : ""}>In Progress</option>
-                      <option value="Delivered" ${t.status === "Delivered" ? "selected" : ""}>Delivered</option>
-                    </select>
-                  </div>
-                  <div class="form-group">
-                    <label for="reply-${t.id}">Developer Message / Invite Link</label>
-                    <textarea id="reply-${t.id}" placeholder="Write a response or share the bot invite link now that it is hosted...">${t.reply || ""}</textarea>
-                  </div>
-                  <button class="btn btn-success" type="button" onclick="saveAdminReply('${t.id}')">Save Response</button>
+
+              <div class="messages-box">
+                ${messagesHtml || `<div style="color: var(--muted); font-size: 0.85rem;">No messages yet.</div>`}
+              </div>
+
+              <div class="reply-box">
+                <div class="form-group">
+                  <label for="msg-input-${escapeHtml(t.id)}">Send Message in Ticket</label>
+                  <textarea id="msg-input-${escapeHtml(t.id)}" style="min-height: 68px;" placeholder="Write a message..."></textarea>
                 </div>
-              `
-                  : ""
-              }
+                <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between;">
+                  <button class="btn btn-primary btn-sm" type="button" onclick="sendTicketMessage('${escapeHtml(t.id)}', '${activeRole}')">Send Message</button>
+                  ${
+                    adminActive
+                      ? `<button class="btn btn-danger btn-sm" type="button" onclick="deleteTicket('${escapeHtml(t.id)}')">Delete Ticket</button>`
+                      : ""
+                  }
+                </div>
+
+                ${
+                  adminActive
+                    ? `
+                  <div style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border);">
+                    <div class="admin-controls-grid">
+                      <div class="form-group" style="margin-bottom: 0;">
+                        <label for="status-select-${escapeHtml(t.id)}">Status</label>
+                        <select id="status-select-${escapeHtml(t.id)}">
+                          <option value="Open" ${t.status === "Open" ? "selected" : ""}>Open</option>
+                          <option value="In Progress" ${t.status === "In Progress" ? "selected" : ""}>In Progress</option>
+                          <option value="Delivered" ${t.status === "Delivered" ? "selected" : ""}>Delivered</option>
+                        </select>
+                      </div>
+                      <div class="form-group" style="margin-bottom: 0;">
+                        <label for="invite-input-${escapeHtml(t.id)}">Bot Invite Link / Delivery Info</label>
+                        <input id="invite-input-${escapeHtml(t.id)}" type="text" value="${escapeHtml(t.inviteLink || "")}" placeholder="https://discord.com/oauth2/authorize?..." />
+                      </div>
+                    </div>
+                    <button class="btn btn-success btn-sm" style="margin-top: 10px;" type="button" onclick="updateAdminTicketMeta('${escapeHtml(t.id)}')">Save Status & Invite</button>
+                  </div>
+                `
+                    : ""
+                }
+              </div>
             </div>
           `;
         })
         .join("");
     }
 
-    function renderApp() {
+    function render() {
       const user = getCurrentUser();
       const adminActive = isAdmin();
 
       $("adminBadge").classList.toggle("hidden", !adminActive);
-      $("adminToggleBtn").textContent = adminActive ? "Exit Admin Mode" : "Admin Login";
+      $("adminToggleBtn").textContent = adminActive ? "Exit Admin" : "Admin Login";
       $("logoutBtn").classList.toggle("hidden", !user);
+      $("adminPanel").classList.toggle("hidden", !adminActive);
 
       if (user || adminActive) {
         $("authSection").classList.add("hidden");
@@ -748,22 +1064,19 @@
       }
 
       if (user) {
+        $("createTicketCard").classList.remove("hidden");
         $("currentUserLabel").textContent = `${user.name} (${user.email})`;
         $("userBotCount").textContent = user.botCount || 0;
         $("userFreeUsed").textContent = user.freeBotUsed ? "Yes" : "No";
-        $("currentTicketPrice").textContent = `Ticket Price: ${getTicketPriceForUser(user)}`;
-        $("ticketForm").classList.remove("hidden");
+        $("currentTicketPrice").textContent = `Ticket Price: ${getPriceLabel(user)}`;
       } else {
-        $("currentUserLabel").textContent = "Admin View Only (Not logged in as customer)";
-        $("userBotCount").textContent = "-";
-        $("userFreeUsed").textContent = "-";
-        $("ticketForm").classList.add("hidden");
+        $("createTicketCard").classList.add("hidden");
       }
 
       renderTickets(user, adminActive);
     }
 
-    renderApp();
+    render();
   </script>
 </body>
 </html>
