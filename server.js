@@ -6,6 +6,7 @@ const path = require("path");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+app.set("trust proxy", true);
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
@@ -58,6 +59,7 @@ const userSchema = new mongoose.Schema({
   passwordHash: { type: String, default: "" },
   discord: { type: String, default: "", trim: true },
   discordId: { type: String, default: "", index: true },
+  lastIp: { type: String, default: "", index: true },
   rank: { type: String, enum: VALID_RANKS, default: "Starter" },
   botsOrdered: { type: Number, default: 0 },
   freeBotUsed: { type: Boolean, default: false },
@@ -65,6 +67,14 @@ const userSchema = new mongoose.Schema({
   banReason: { type: String, default: "" },
   createdAt: { type: String, default: () => new Date().toISOString() }
 });
+
+const bannedEntitySchema = new mongoose.Schema({
+  type: { type: String, enum: ["ip", "discordId"], required: true },
+  value: { type: String, required: true, trim: true },
+  reason: { type: String, default: "Banned by owner." },
+  createdAt: { type: Date, default: Date.now }
+});
+bannedEntitySchema.index({ type: 1, value: 1 }, { unique: true });
 
 const sessionSchema = new mongoose.Schema({
   token: { type: String, required: true, unique: true, index: true },
@@ -115,6 +125,7 @@ const maintenanceSchema = new mongoose.Schema({
 });
 
 const UserModel = mongoose.model("User", userSchema);
+const BannedEntityModel = mongoose.model("BannedEntity", bannedEntitySchema);
 const SessionModel = mongoose.model("Session", sessionSchema);
 const TicketModel = mongoose.model("Ticket", ticketSchema);
 const MaintenanceModel = mongoose.model("Maintenance", maintenanceSchema);
@@ -183,6 +194,26 @@ function clearSessionCookie(res) {
   });
 }
 
+function getClientIp(req) {
+  const forwarded = req.headers["x-forwarded-for"];
+  if (typeof forwarded === "string" && forwarded.trim()) {
+    return forwarded.split(",")[0].trim().replace(/^::ffff:/, "");
+  }
+  return String(req.ip || req.socket?.remoteAddress || "").trim().replace(/^::ffff:/, "");
+}
+
+async function checkIpOrDiscordBan(req, discordId = "") {
+  const ip = getClientIp(req);
+  const cleanDiscordId = String(discordId || "").trim();
+
+  const queries = [];
+  if (ip) queries.push({ type: "ip", value: ip });
+  if (cleanDiscordId) queries.push({ type: "discordId", value: cleanDiscordId });
+  if (queries.length === 0) return null;
+
+  return BannedEntityModel.findOne({ $or: queries }).lean();
+}
+
 function escapeHtml(str) {
   return String(str ?? "")
     .replace(/&/g, "&amp;")
@@ -238,6 +269,24 @@ async function getMaintenanceState() {
 async function resolveAuth(req) {
   const maintenance = await getMaintenanceState();
   const token = extractToken(req);
+
+  const ipOnlyBan = await checkIpOrDiscordBan(req);
+  if (ipOnlyBan) {
+    if (token) {
+      await SessionModel.deleteOne({ token });
+    }
+    return {
+      token: "",
+      user: null,
+      rank: "Starter",
+      isAdmin: false,
+      canManage: false,
+      isOwner: false,
+      banned: true,
+      banReason: ipOnlyBan.reason || "Je IP-adres is gebanned van BotForge Studio.",
+      maintenance
+    };
+  }
 
   if (!token) {
     return {
@@ -303,7 +352,8 @@ async function resolveAuth(req) {
     };
   }
 
-  if (user.banned) {
+  const entityBan = await checkIpOrDiscordBan(req, user.discordId);
+  if (user.banned || entityBan) {
     await SessionModel.deleteMany({ $or: [{ token }, { userId: user._id }] });
     return {
       token,
@@ -313,9 +363,15 @@ async function resolveAuth(req) {
       canManage: false,
       isOwner: false,
       banned: true,
-      banReason: user.banReason || "Your account has been banned.",
+      banReason: (entityBan && entityBan.reason) || user.banReason || "Je account is gebanned.",
       maintenance
     };
+  }
+
+  const clientIp = getClientIp(req);
+  if (clientIp && user.lastIp !== clientIp) {
+    user.lastIp = clientIp;
+    await user.save();
   }
 
   const normalizedEmail = (user.email || "").toLowerCase();
@@ -373,6 +429,13 @@ app.get("/api/session", async (req, res) => {
 
 app.post("/api/auth/register", async (req, res) => {
   try {
+    const ipBan = await checkIpOrDiscordBan(req);
+    if (ipBan) {
+      return res.status(403).json({
+        error: ipBan.reason || "Je IP-adres is gebanned van BotForge Studio."
+      });
+    }
+
     const name = String(req.body.name || "").trim();
     const discord = String(req.body.discord || "").trim();
     const email = String(req.body.email || "").trim().toLowerCase();
@@ -388,12 +451,14 @@ app.post("/api/auth/register", async (req, res) => {
     }
 
     const initialRank = OWNER_EMAIL && email === OWNER_EMAIL ? "Ownership" : "Starter";
+    const clientIp = getClientIp(req);
 
     const newUser = await UserModel.create({
       name,
       email,
       passwordHash: hashPassword(password),
       discord,
+      lastIp: clientIp,
       rank: initialRank,
       botsOrdered: 0,
       freeBotUsed: false
@@ -418,6 +483,13 @@ app.post("/api/auth/register", async (req, res) => {
 
 app.post("/api/auth/login", async (req, res) => {
   try {
+    const ipBan = await checkIpOrDiscordBan(req);
+    if (ipBan) {
+      return res.status(403).json({
+        error: ipBan.reason || "Je IP-adres is gebanned van BotForge Studio."
+      });
+    }
+
     const email = String(req.body.email || "").trim().toLowerCase();
     const password = String(req.body.password || "");
 
@@ -430,14 +502,18 @@ app.post("/api/auth/login", async (req, res) => {
       return res.status(401).json({ error: "Ongeldig e-mailadres of wachtwoord." });
     }
 
-    if (user.banned) {
-      return res.status(403).json({ error: user.banReason || "Dit account is gebanned." });
+    const entityBan = await checkIpOrDiscordBan(req, user.discordId);
+    if (user.banned || entityBan) {
+      return res.status(403).json({
+        error: (entityBan && entityBan.reason) || user.banReason || "Dit account is gebanned."
+      });
     }
 
+    user.lastIp = getClientIp(req);
     if (OWNER_EMAIL && email === OWNER_EMAIL && user.rank !== "Ownership") {
       user.rank = "Ownership";
-      await user.save();
     }
+    await user.save();
 
     const token = crypto.randomBytes(32).toString("hex");
     await SessionModel.create({
@@ -469,7 +545,12 @@ app.post("/api/auth/logout", async (req, res) => {
 });
 
 // Discord OAuth2 - Stap 1: Doorsturen naar Discord
-app.get("/api/auth/discord", (req, res) => {
+app.get("/api/auth/discord", async (req, res) => {
+  const ipBan = await checkIpOrDiscordBan(req);
+  if (ipBan) {
+    return res.redirect("/?discordError=banned");
+  }
+
   if (!DISCORD_CLIENT_ID || !DISCORD_CLIENT_SECRET) {
     return res.redirect("/?discordError=not_configured");
   }
@@ -494,6 +575,11 @@ app.get("/api/auth/discord/callback", async (req, res) => {
   }
 
   try {
+    const ipBan = await checkIpOrDiscordBan(req);
+    if (ipBan) {
+      return res.redirect("/?discordError=banned");
+    }
+
     const tokenRes = await fetch("https://discord.com/api/oauth2/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -522,6 +608,11 @@ app.get("/api/auth/discord/callback", async (req, res) => {
       return res.redirect("/?discordError=profile_failed");
     }
 
+    const dcBan = await checkIpOrDiscordBan(req, String(dcUser.id));
+    if (dcBan) {
+      return res.redirect("/?discordError=banned");
+    }
+
     const discordUsername =
       dcUser.discriminator && dcUser.discriminator !== "0"
         ? `${dcUser.username}#${dcUser.discriminator}`
@@ -540,6 +631,7 @@ app.get("/api/auth/discord/callback", async (req, res) => {
     }
 
     let isNewUser = false;
+    const clientIp = getClientIp(req);
 
     if (!user) {
       isNewUser = true;
@@ -549,6 +641,7 @@ app.get("/api/auth/discord/callback", async (req, res) => {
         email: normalizedEmail,
         discord: discordUsername,
         discordId: String(dcUser.id),
+        lastIp: clientIp,
         rank: rankForUser,
         freeBotUsed: false,
         botsOrdered: 0
@@ -556,6 +649,9 @@ app.get("/api/auth/discord/callback", async (req, res) => {
     } else {
       user.discordId = String(dcUser.id);
       user.discord = discordUsername;
+      if (clientIp) {
+        user.lastIp = clientIp;
+      }
       if (!user.name) {
         user.name = dcUser.global_name || dcUser.username || "Discord User";
       }
@@ -958,12 +1054,34 @@ app.post("/api/admin/users/ban", async (req, res) => {
       return res.status(400).json({ error: "Ownership kan niet gebanned worden." });
     }
 
+    const banReasonFinal = banned ? reason || "Account banned by owner." : "";
     user.banned = banned;
-    user.banReason = banned ? reason || "Account banned by owner." : "";
+    user.banReason = banReasonFinal;
     await user.save();
 
     if (banned) {
       await SessionModel.deleteMany({ $or: [{ userId: user._id }, { email: user.email }] });
+      if (user.lastIp) {
+        await BannedEntityModel.updateOne(
+          { type: "ip", value: user.lastIp },
+          { $set: { reason: banReasonFinal } },
+          { upsert: true }
+        );
+      }
+      if (user.discordId) {
+        await BannedEntityModel.updateOne(
+          { type: "discordId", value: user.discordId },
+          { $set: { reason: banReasonFinal } },
+          { upsert: true }
+        );
+      }
+    } else {
+      if (user.lastIp) {
+        await BannedEntityModel.deleteOne({ type: "ip", value: user.lastIp });
+      }
+      if (user.discordId) {
+        await BannedEntityModel.deleteOne({ type: "discordId", value: user.discordId });
+      }
     }
 
     await TicketModel.updateMany({ userEmail: email }, { userBanned: banned });
@@ -982,13 +1100,14 @@ app.get("/api/admin/backup", async (req, res) => {
       return res.status(403).json({ error: "Alleen de owner mag een backup exporteren." });
     }
 
-    const [users, tickets, maintenance] = await Promise.all([
+    const [users, tickets, maintenance, bannedEntities] = await Promise.all([
       UserModel.find({}).select("-passwordHash").lean(),
       TicketModel.find({}).lean(),
-      getMaintenanceState()
+      getMaintenanceState(),
+      BannedEntityModel.find({}).lean()
     ]);
 
-    res.json({ exportedAt: new Date().toISOString(), maintenance, users, tickets });
+    res.json({ exportedAt: new Date().toISOString(), maintenance, bannedEntities, users, tickets });
   } catch (err) {
     console.error("GET /api/admin/backup fout:", err);
     res.status(500).json({ error: "Backup mislukt." });
@@ -1003,6 +1122,7 @@ app.post("/api/admin/reset-data", async (req, res) => {
     }
 
     await TicketModel.deleteMany({});
+    await BannedEntityModel.deleteMany({});
     if (OWNER_EMAIL) {
       await UserModel.deleteMany({ email: { $ne: OWNER_EMAIL } });
     } else {
