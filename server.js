@@ -338,31 +338,44 @@ async function sendWelcomeEmail(toEmail, name) {
 }
 
 async function sendPasswordResetEmail(toEmail, name, resetUrl) {
-  if (!RESEND_API_KEY || !toEmail || toEmail.endsWith("@discord.local")) return;
-  try {
-    await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${RESEND_API_KEY}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        from: MAIL_FROM,
-        to: [toEmail],
-        subject: "Reset your password — BotForge Studio",
-        html: `
-          <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #111;">
-            <h2>Reset your BotForge Studio password</h2>
-            <p>Hi ${escapeHtml(name || "there")},</p>
-            <p>Click the link below within 1 hour to set a new password:</p>
-            <p><a href="${escapeHtml(resetUrl)}">${escapeHtml(resetUrl)}</a></p>
-          </div>
-        `
-      })
-    });
-  } catch (err) {
-    console.error("Failed to send password reset email:", err);
+  if (!RESEND_API_KEY) {
+    throw new Error("RESEND_API_KEY is missing in Render.");
   }
+
+  if (!toEmail || toEmail.endsWith("@discord.local")) {
+    throw new Error("Invalid password reset email recipient.");
+  }
+
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${RESEND_API_KEY}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      from: MAIL_FROM,
+      to: [toEmail],
+      subject: "Reset your password — BotForge Studio",
+      html: `
+        <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #111;">
+          <h2>Reset your BotForge Studio password</h2>
+          <p>Hi ${escapeHtml(name || "there")},</p>
+          <p>Click the link below within 1 hour to set a new password:</p>
+          <p><a href="${escapeHtml(resetUrl)}">${escapeHtml(resetUrl)}</a></p>
+        </div>
+      `
+    })
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    console.error("Resend API error:", response.status, result);
+    throw new Error(`Resend rejected email: ${JSON.stringify(result)}`);
+  }
+
+  console.log("Password reset email accepted:", result.id);
+  return result;
 }
 
 async function getMaintenanceState() {
