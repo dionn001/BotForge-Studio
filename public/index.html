@@ -791,7 +791,7 @@
     <div id="banAlertBanner" class="ban-banner hidden" role="alert">
       <div>
         <div class="ban-title">Banned</div>
-        <div id="banAlertReasonText" class="maintenance-reason">you are banned for Violation of platform rules</div>
+        <div id="banAlertReasonText" class="maintenance-reason">You are banned for violation of platform rules</div>
       </div>
       <span id="banBannerTimerPill" class="pill banned">Permanent Ban</span>
     </div>
@@ -1303,11 +1303,11 @@
     </footer>
   </div>
 
-  <!-- Locked Ban Modal (geen Close-knop + live timer voor time bans) -->
+  <!-- Locked Ban Modal (no close button + live countdown for timed bans) -->
   <div id="banModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="banModalHeading">
     <div class="ban-modal-card">
       <div id="banModalBadge" class="ban-modal-badge">BANNED</div>
-      <h2 id="banModalHeading" class="ban-modal-heading">you are banned for ..</h2>
+      <h2 id="banModalHeading" class="ban-modal-heading">You are banned for ..</h2>
       <p id="banModalReason" class="ban-modal-reason">Violation of platform rules</p>
       <div id="banModalTimerBox" class="ban-timer-box">Permanent Ban</div>
       <p class="ban-modal-meta">
@@ -1482,8 +1482,8 @@
       const mins = Math.floor((diffSec % 3600) / 60);
       const secs = diffSec % 60;
 
-      if (days > 0) return `${days}d ${hours}u ${mins}m ${secs}s`;
-      if (hours > 0) return `${hours}u ${mins}m ${secs}s`;
+      if (days > 0) return `${days}d ${hours}h ${mins}m ${secs}s`;
+      if (hours > 0) return `${hours}h ${mins}m ${secs}s`;
       return `${mins}m ${secs}s`;
     }
 
@@ -1497,22 +1497,22 @@
 
       if (!isTemp) {
         if (badgeEl) badgeEl.textContent = "PERM BAN";
-        if (timerBoxEl) timerBoxEl.textContent = "Permanent Ban (Geen einddatum)";
+        if (timerBoxEl) timerBoxEl.textContent = "Permanent Ban (No expiration)";
         if (pillEl) pillEl.textContent = "Perm Ban";
         return;
       }
 
       const remainingMs = new Date(appState.banExpiresAt).getTime() - Date.now();
       if (remainingMs <= 0) {
-        if (timerBoxEl) timerBoxEl.textContent = "Ban verlopen — pagina verversen...";
-        if (pillEl) pillEl.textContent = "Verlopen";
+        if (timerBoxEl) timerBoxEl.textContent = "Ban expired — refreshing session...";
+        if (pillEl) pillEl.textContent = "Expired";
         refreshAll(true);
         return;
       }
 
       const countdown = formatRemainingTime(appState.banExpiresAt);
       if (badgeEl) badgeEl.textContent = "TIME BAN";
-      if (timerBoxEl) timerBoxEl.textContent = `Time Ban — Resterende tijd: ${countdown}`;
+      if (timerBoxEl) timerBoxEl.textContent = `Time Ban — Remaining time: ${countdown}`;
       if (pillEl) pillEl.textContent = countdown;
     }
 
@@ -1526,7 +1526,7 @@
       const banner = el("banAlertBanner");
       const bannerReason = el("banAlertReasonText");
       if (banner && bannerReason) {
-        bannerReason.textContent = `you are banned for ${cleanReason}`;
+        bannerReason.textContent = `You are banned for ${cleanReason}`;
         banner.classList.remove("hidden");
       }
 
@@ -1534,13 +1534,13 @@
       const heading = el("banModalHeading");
       const modalReason = el("banModalReason");
       if (modal && heading && modalReason) {
-        heading.textContent = "you are banned for ..";
+        heading.textContent = "You are banned for ..";
         modalReason.textContent = cleanReason;
         modal.classList.add("open");
       }
 
       el("authFeedback").style.color = "#fca5a5";
-      el("authFeedback").textContent = `you are banned for ${cleanReason}`;
+      el("authFeedback").textContent = `You are banned for ${cleanReason}`;
 
       updateBanTimerDisplay();
       if (!banCountdownInterval) {
@@ -1908,7 +1908,7 @@
       );
       if (banned && targetRecord && targetRecord.rank === "Ownership") {
         el("banActionFeedback").style.color = "#fca5a5";
-        el("banActionFeedback").textContent = "Ownership kan niet geband worden.";
+        el("banActionFeedback").textContent = "Ownership accounts cannot be banned.";
         return;
       }
 
@@ -1943,7 +1943,7 @@
     function quickBanFromTable(email, currentlyBanned, rankName) {
       if (!currentlyBanned && rankName === "Ownership") {
         el("banActionFeedback").style.color = "#fca5a5";
-        el("banActionFeedback").textContent = "Ownership kan niet geband worden.";
+        el("banActionFeedback").textContent = "Ownership accounts cannot be banned.";
         return;
       }
       if (currentlyBanned) {
