@@ -35,12 +35,23 @@ const DISCORD_REDIRECT_URI =
 
 const FOUR_HOURS_MS = 4 * 60 * 60 * 1000;
 
+const APPLYABLE_ROLES = [
+  "Support",
+  "Junior Developer",
+  "Senior Dev",
+  "Lead Dev",
+  "Moderator",
+  "Hosting & Bot Ops"
+];
+
 const VALID_RANKS = [
   "Starter",
   "Builder",
   "Pro Community",
   "VIP Partner",
   "Support",
+  "Moderator",
+  "Hosting & Bot Ops",
   "Junior Developer",
   "Senior Dev",
   "Lead Dev",
@@ -50,6 +61,8 @@ const VALID_RANKS = [
 
 const STAFF_RANKS = [
   "Support",
+  "Moderator",
+  "Hosting & Bot Ops",
   "Junior Developer",
   "Senior Dev",
   "Lead Dev",
@@ -998,7 +1011,7 @@ app.get("/api/auth/discord/callback", async (req, res) => {
 });
 
 // ==========================================
-// PROFILE & TICKETS (BOT + STAFF)
+// PROFILE & TICKETS (BOT + MULTI-ROLE STAFF)
 // ==========================================
 app.put("/api/profile", async (req, res) => {
   try {
@@ -1077,14 +1090,13 @@ app.post("/api/tickets", async (req, res) => {
     }
 
     const ticketKind = req.body.ticketKind === "staff" ? "staff" : "bot";
+    const requestedRole = String(req.body.staffRole || "Support").trim();
     const staffRole = ticketKind === "staff"
-      ? (String(req.body.staffRole || "Support") === "Developer" ? "Developer" : "Support")
+      ? (APPLYABLE_ROLES.includes(requestedRole) ? requestedRole : "Support")
       : "";
 
     const botType = ticketKind === "staff"
-      ? (staffRole === "Developer"
-          ? "Staff Application — Developer (Junior / Senior / Lead Dev)"
-          : "Staff Application — Support")
+      ? `Staff Application — ${staffRole}`
       : String(req.body.botType || "Custom Bot").trim();
 
     const priority = req.body.priority === "High" ? "High" : "Normal";
@@ -1094,7 +1106,7 @@ app.post("/api/tickets", async (req, res) => {
     if (!description) {
       return res.status(400).json({
         error: ticketKind === "staff"
-          ? "Please share your experience and availability for the staff role."
+          ? "Please share your experience and availability for the role you are applying for."
           : "Please describe what your bot should do."
       });
     }
@@ -1107,7 +1119,7 @@ app.post("/api/tickets", async (req, res) => {
     let isFree = false;
     let price = "$0.00";
     const ticketId = ticketKind === "staff"
-      ? `STF-${crypto.randomBytes(3).toString("hex").toUpperCase()}`
+      ? `APP-${crypto.randomBytes(3).toString("hex").toUpperCase()}`
       : `TCK-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
 
     if (ticketKind === "bot") {
