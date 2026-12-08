@@ -20,7 +20,10 @@ const APP_BASE_URL = process.env.APP_BASE_URL || "https://botforge-studio.onrend
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 const LEAD_DEV_EMAIL = (process.env.LEAD_DEV_EMAIL || "").trim().toLowerCase();
-const OWNER_EMAIL = (process.env.OWNER_EMAIL || "").trim().toLowerCase();
+const OWNER_EMAILS = String(process.env.OWNER_EMAIL || "")
+  .split(",")
+  .map((e) => e.trim().toLowerCase())
+  .filter(Boolean);
 
 const DISCORD_CLIENT_ID = process.env.DISCORD_CLIENT_ID || "";
 const DISCORD_CLIENT_SECRET = process.env.DISCORD_CLIENT_SECRET || "";
@@ -224,13 +227,14 @@ function getClientIp(req) {
   return String(req.ip || req.socket?.remoteAddress || "").trim().replace(/^::ffff:/, "");
 }
 
+function isOwnerEmail(email) {
+  const normalized = String(email || "").trim().toLowerCase();
+  return Boolean(normalized && OWNER_EMAILS.includes(normalized));
+}
+
 function isProtectedOwnerUser(user) {
   if (!user) return false;
-  const normalizedEmail = String(user.email || "").trim().toLowerCase();
-  return (
-    user.rank === "Ownership" ||
-    Boolean(OWNER_EMAIL && normalizedEmail === OWNER_EMAIL)
-  );
+  return user.rank === "Ownership" || isOwnerEmail(user.email);
 }
 
 function hasBanPermission(auth) {
@@ -338,44 +342,31 @@ async function sendWelcomeEmail(toEmail, name) {
 }
 
 async function sendPasswordResetEmail(toEmail, name, resetUrl) {
-  if (!RESEND_API_KEY) {
-    throw new Error("RESEND_API_KEY is missing in Render.");
+  if (!RESEND_API_KEY || !toEmail || toEmail.endsWith("@discord.local")) return;
+  try {
+    await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${RESEND_API_KEY}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        from: MAIL_FROM,
+        to: [toEmail],
+        subject: "Reset your password — BotForge Studio",
+        html: `
+          <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #111;">
+            <h2>Reset your BotForge Studio password</h2>
+            <p>Hi ${escapeHtml(name || "there")},</p>
+            <p>Click the link below within 1 hour to set a new password:</p>
+            <p><a href="${escapeHtml(resetUrl)}">${escapeHtml(resetUrl)}</a></p>
+          </div>
+        `
+      })
+    });
+  } catch (err) {
+    console.error("Failed to send password reset email:", err);
   }
-
-  if (!toEmail || toEmail.endsWith("@discord.local")) {
-    throw new Error("Invalid password reset email recipient.");
-  }
-
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${RESEND_API_KEY}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      from: MAIL_FROM,
-      to: [toEmail],
-      subject: "Reset your password — BotForge Studio",
-      html: `
-        <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #111;">
-          <h2>Reset your BotForge Studio password</h2>
-          <p>Hi ${escapeHtml(name || "there")},</p>
-          <p>Click the link below within 1 hour to set a new password:</p>
-          <p><a href="${escapeHtml(resetUrl)}">${escapeHtml(resetUrl)}</a></p>
-        </div>
-      `
-    })
-  });
-
-  const result = await response.json();
-
-  if (!response.ok) {
-    console.error("Resend API error:", response.status, result);
-    throw new Error(`Resend rejected email: ${JSON.stringify(result)}`);
-  }
-
-  console.log("Password reset email accepted:", result.id);
-  return result;
 }
 
 async function getMaintenanceState() {
@@ -522,7 +513,7 @@ async function resolveAuth(req) {
 
   const normalizedEmail = (user.email || "").toLowerCase();
   const normalizedRank = user.rank === "Admin" ? "Director" : user.rank || "Starter";
-  const isOwner = Boolean(OWNER_EMAIL && normalizedEmail === OWNER_EMAIL) || normalizedRank === "Ownership";
+  const isOwner = isOwnerEmail(normalizedEmail) || normalizedRank === "Ownership";
   const isAdmin = isOwner || STAFF_RANKS.includes(normalizedRank);
 
   return {
@@ -604,7 +595,7 @@ app.post("/api/auth/register", async (req, res) => {
       return res.status(409).json({ error: "An account with this email already exists." });
     }
 
-    const initialRank = OWNER_EMAIL && email === OWNER_EMAIL ? "Ownership" : "Starter";
+    const initialRank = isOwnerEmail(email) ? "Ownership" : "Starter";
     const clientIp = getClientIp(req);
 
     const newUser = await UserModel.create({
@@ -677,7 +668,7 @@ app.post("/api/auth/login", async (req, res) => {
     }
 
     user.lastIp = getClientIp(req);
-    if (OWNER_EMAIL && email === OWNER_EMAIL && user.rank !== "Ownership") {
+    if (isOwnerEmail(email) && user.rank !== "Ownership") {
       user.rank = "Ownership";
     }
     await user.save();
@@ -874,7 +865,7 @@ app.get("/api/auth/discord/callback", async (req, res) => {
 
     if (!user) {
       isNewUser = true;
-      const rankForUser = OWNER_EMAIL && normalizedEmail === OWNER_EMAIL ? "Ownership" : "Starter";
+      const rankForUser = isOwnerEmail(normalizedEmail) ? "Ownership" : "Starter";
       user = await UserModel.create({
         name: dcUser.global_name || dcUser.username || "Discord User",
         email: normalizedEmail,
@@ -894,7 +885,7 @@ app.get("/api/auth/discord/callback", async (req, res) => {
       if (!user.name) {
         user.name = dcUser.global_name || dcUser.username || "Discord User";
       }
-      if (OWNER_EMAIL && user.email === OWNER_EMAIL && user.rank !== "Ownership") {
+      if (isOwnerEmail(user.email) && user.rank !== "Ownership") {
         user.rank = "Ownership";
       }
       await user.save();
@@ -1415,8 +1406,8 @@ app.post("/api/admin/reset-data", async (req, res) => {
 
     await TicketModel.deleteMany({});
     await BannedEntityModel.deleteMany({});
-    if (OWNER_EMAIL) {
-      await UserModel.deleteMany({ email: { $ne: OWNER_EMAIL } });
+    if (OWNER_EMAILS.length > 0) {
+      await UserModel.deleteMany({ email: { $nin: OWNER_EMAILS } });
     } else {
       await UserModel.deleteMany({ rank: { $ne: "Ownership" } });
     }
