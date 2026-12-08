@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BotForge Studio — Custom Discord Bots Platform</title>
+  <title>BotForge Studio — Custom Discord Bots & Staff Tickets</title>
   <style>
     :root {
       --bg: #0c0f16;
@@ -275,6 +275,31 @@
     .price-num { font-size: 1.35rem; font-weight: 800; color: #fff; }
     .price-num.free-txt { color: #86efac; }
 
+    .countdown-card {
+      background: linear-gradient(135deg, rgba(88, 101, 242, 0.15), rgba(20, 24, 36, 0.98));
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      margin-bottom: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .countdown-digits {
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+      color: #fde68a;
+    }
+
+    .countdown-digits.open-now {
+      color: #86efac;
+    }
+
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -296,43 +321,25 @@
     .card h2 { font-size: 1.25rem; }
     .card-desc { color: var(--muted); font-size: 0.92rem; margin-bottom: 16px; }
 
-    .whats-new-grid {
+    .roles-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
     }
 
-    .update-card {
+    .role-card {
       background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      padding: 15px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-    }
-
-    .update-top {
-      display: flex;
-      align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 12px;
     }
 
-    .update-tag {
-      font-size: 0.74rem;
-      font-weight: 800;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: var(--primary-soft);
-      color: #c7d2fe;
-      border: 1px solid rgba(88, 101, 242, 0.4);
-    }
-
-    .update-date {
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
+    .role-title { font-weight: 800; font-size: 1.02rem; margin-bottom: 4px; }
+    .role-text { font-size: 0.86rem; color: var(--text-soft); }
 
     .presets-grid, .steps-grid {
       display: grid;
@@ -353,18 +360,6 @@
 
     .preset-title { font-weight: 700; margin-bottom: 4px; }
     .preset-text { font-size: 0.85rem; color: var(--text-soft); }
-
-    .step-num {
-      display: inline-block;
-      font-size: 0.78rem;
-      font-weight: 800;
-      color: #a5b4fc;
-      background: var(--primary-soft);
-      border: 1px solid rgba(88, 101, 242, 0.35);
-      padding: 3px 9px;
-      border-radius: 999px;
-      margin-bottom: 6px;
-    }
 
     .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
 
@@ -434,9 +429,7 @@
       transition: 0.15s ease;
     }
 
-    .discord-login-btn:hover {
-      background: var(--primary-hover);
-    }
+    .discord-login-btn:hover { background: var(--primary-hover); }
 
     .user-banner {
       display: flex;
@@ -809,14 +802,14 @@
         <div class="brand-logo">BF</div>
         <div>
           <div class="brand-title">Bot<span>Forge</span> Studio</div>
-          <div class="brand-sub">Custom Discord Bots • Managed Hosting</div>
+          <div class="brand-sub">Custom Discord Bots • Staff Roles • Live Tickets</div>
         </div>
       </div>
 
       <nav class="nav-links" aria-label="Primary Navigation">
-        <a class="nav-link" href="#whatsNewSection">What's New</a>
+        <a class="nav-link" href="#countdownSection">4h Timer</a>
+        <a class="nav-link" href="#staffRolesSection">Staff Roles</a>
         <a class="nav-link" href="#presetsSection">Bot Presets</a>
-        <a class="nav-link" href="#howItWorksSection">How It Works</a>
         <a class="nav-link" href="#portalAnchor">Tickets</a>
         <a class="nav-link" href="#faqSection">FAQ</a>
       </nav>
@@ -835,14 +828,14 @@
           <span class="pill cyan">Extra Bots: $1.00</span>
           <span class="pill host">We Host Everything For You</span>
         </div>
-        <h1>World-Class Custom Discord Bots. Zero Hosting Stress.</h1>
+        <h1>World-Class Custom Discord Bots & Staff Team.</h1>
         <p>
-          Tell us what you need for your Discord community. Your <strong>first bot is 100% free ($0.00)</strong>,
-          every extra bot after that is just <strong>$1.00</strong>, and <strong>we handle the hosting</strong> for you.
+          Join our staff team as <strong>Support</strong> (handles tickets) or <strong>Developer</strong> (helps with scripts for <strong>Junior Developer</strong>, <strong>Senior Dev</strong> & <strong>Lead Dev</strong>),
+          and watch the <strong>4-hour countdown</strong> until tickets open.
         </p>
         <div class="pill-row">
           <a href="#portalAnchor" class="btn btn-primary">Open a Ticket Now</a>
-          <a href="#whatsNewSection" class="btn btn-secondary">See What's New</a>
+          <a href="#staffRolesSection" class="btn btn-secondary">Apply for Staff</a>
         </div>
       </div>
 
@@ -875,36 +868,58 @@
       </div>
     </section>
 
-    <section id="whatsNewSection" class="card">
-      <div class="card-header">
-        <h2>What's New</h2>
-        <span class="pill free">v3.0 Release</span>
+    <section id="countdownSection" class="countdown-card" aria-label="Ticket Opening Countdown">
+      <div>
+        <div class="pill-row" style="margin-bottom: 8px;">
+          <span id="ticketGateBadge" class="pill warn">Tickets Locked — 4h Countdown</span>
+          <span class="pill cyan"><span class="live-dot"></span> Synced Server Timer</span>
+        </div>
+        <h2 style="font-size: 1.2rem; margin-bottom: 4px;">Tickets Opening Countdown</h2>
+        <p id="countdownSubtext" style="font-size: 0.88rem; color: var(--text-soft);">
+          Tickets open automatically after the 4-hour countdown finishes.
+        </p>
       </div>
-      <p class="card-desc">Major updates rolled out across BotForge Studio.</p>
-      <div class="whats-new-grid">
-        <div class="update-card">
-          <div class="update-top">
-            <span class="update-tag">OWNERSHIP</span>
-            <span class="update-date">Dec 2026</span>
+      <div style="text-align: right;">
+        <div id="ticketCountdownDigits" class="countdown-digits">04:00:00</div>
+        <div id="ticketCountdownTargetLabel" style="font-size: 0.78rem; color: var(--muted);"></div>
+      </div>
+    </section>
+
+    <section id="staffRolesSection" class="card">
+      <div class="card-header">
+        <h2>We Need Staff — Support & Developers</h2>
+        <span class="pill host">Staff Tickets Available</span>
+      </div>
+      <p class="card-desc">
+        Choose a staff ticket role below: <strong>Support</strong> handles tickets and assists users, while <strong>Developer</strong> helps with scripts across <strong>Junior Developer</strong>, <strong>Senior Dev</strong>, and <strong>Lead Dev</strong>.
+      </p>
+      <div class="roles-grid">
+        <div class="role-card">
+          <div>
+            <div class="pill-row" style="margin-bottom: 8px;">
+              <span class="rank-badge rank-support">Support</span>
+            </div>
+            <div class="role-title">Support Team</div>
+            <p class="role-text">
+              Handles tickets, answers user questions, guides members through bot orders, and keeps ticket chats clear and organized.
+            </p>
           </div>
-          <div class="preset-title">Multi-Owner + Owner Password</div>
-          <p class="preset-text">Both owner emails and OWNER_PASSWORD can authenticate directly into Ownership mode.</p>
+          <button class="btn btn-primary btn-sm" type="button" onclick="startStaffApplication('Support')">Apply for Support Ticket</button>
         </div>
-        <div class="update-card">
-          <div class="update-top">
-            <span class="update-tag">PERMISSIONS</span>
-            <span class="update-date">Dec 2026</span>
+
+        <div class="role-card">
+          <div>
+            <div class="pill-row" style="margin-bottom: 8px;">
+              <span class="rank-badge rank-junior-dev">Junior Developer</span>
+              <span class="rank-badge rank-senior-dev">Senior Dev</span>
+              <span class="rank-badge rank-lead-dev">Lead Dev</span>
+            </div>
+            <div class="role-title">Developer Team (Script Help)</div>
+            <p class="role-text">
+              Helps with scripts, builds bot features, fixes bugs, and works together across Junior Developer, Senior Dev, and Lead Dev.
+            </p>
           </div>
-          <div class="preset-title">Junior Dev+ Bans & Maintenance</div>
-          <p class="preset-text">Junior Developer and higher ranks can ban/unban and toggle Maintenance Mode while Ownership stays protected.</p>
-        </div>
-        <div class="update-card">
-          <div class="update-top">
-            <span class="update-tag">SECURITY</span>
-            <span class="update-date">Dec 2026</span>
-          </div>
-          <div class="preset-title">Live Ban Timers & Password Reset</div>
-          <p class="preset-text">Locked ban modals with live countdowns plus email password recovery via Resend.</p>
+          <button class="btn btn-success btn-sm" type="button" onclick="startStaffApplication('Developer')">Apply for Developer Ticket</button>
         </div>
       </div>
     </section>
@@ -914,7 +929,7 @@
         <h2>Popular Bot Concepts</h2>
         <span class="pill cyan">Click to Fill Ticket Form</span>
       </div>
-      <p class="card-desc">Pick a preset below to pre-fill your ticket description once logged in.</p>
+      <p class="card-desc">Pick a preset below to pre-fill your bot ticket description once logged in.</p>
       <div class="presets-grid">
         <div class="preset-card">
           <div>
@@ -943,32 +958,6 @@
             <p class="preset-text">Tailored slash commands, announcements, giveaways, reaction/role menus, and custom tools.</p>
           </div>
           <button class="btn btn-secondary btn-sm" type="button" onclick="applyPreset('Custom Bot', 'I want a custom Discord bot with slash commands, giveaway/announcement tools, and custom features for my server.')">Use Preset</button>
-        </div>
-      </div>
-    </section>
-
-    <section id="howItWorksSection" class="card">
-      <h2>How BotForge Studio Works</h2>
-      <div class="steps-grid">
-        <div class="step-box">
-          <div class="step-num">STEP 1</div>
-          <div style="font-weight: 700; margin-bottom: 4px;">Create Account & Log In</div>
-          <p style="font-size: 0.86rem; color: var(--muted);">Sign up with your email or log in directly with Discord.</p>
-        </div>
-        <div class="step-box">
-          <div class="step-num">STEP 2</div>
-          <div style="font-weight: 700; margin-bottom: 4px;">Open a Ticket ($0 First Bot)</div>
-          <p style="font-size: 0.86rem; color: var(--muted);">Describe your bot. Your first bot is $0.00; extra bots are $1.00.</p>
-        </div>
-        <div class="step-box">
-          <div class="step-num">STEP 3</div>
-          <div style="font-weight: 700; margin-bottom: 4px;">We Build & Host Your Bot</div>
-          <p style="font-size: 0.86rem; color: var(--muted);">We build your bot and keep it hosted for you without server setup.</p>
-        </div>
-        <div class="step-box">
-          <div class="step-num">STEP 4</div>
-          <div style="font-weight: 700; margin-bottom: 4px;">Invite & Go Live</div>
-          <p style="font-size: 0.86rem; color: var(--muted);">Receive your invite link and updates directly inside your ticket chat.</p>
         </div>
       </div>
     </section>
@@ -1066,9 +1055,9 @@
       <div id="juniorDevMaintenanceBox" class="admin-box hidden" style="margin-bottom: 14px;">
         <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px;">
           <div>
-            <div style="font-weight: 700;">Maintenance Mode Control (Junior Dev+)</div>
+            <div style="font-weight: 700;">Maintenance Mode & 4-Hour Ticket Timer (Junior Dev+)</div>
             <div style="font-size: 0.82rem; color: var(--muted);">
-              When enabled, a screen alert appears and non-owner ticket creation, chat messages, and profile updates are paused.
+              Control maintenance mode and reset or open the 4-hour ticket countdown.
             </div>
           </div>
           <span id="maintenanceStatusBadge" class="pill free">Maintenance: OFF</span>
@@ -1086,7 +1075,11 @@
             </select>
           </div>
         </div>
-        <button id="saveMaintenanceBtn" class="btn btn-warning btn-sm" type="button">Save Maintenance Mode</button>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button id="saveMaintenanceBtn" class="btn btn-warning btn-sm" type="button">Save Maintenance Mode</button>
+          <button id="reset4hTimerBtn" class="btn btn-primary btn-sm" type="button">Reset 4h Countdown</button>
+          <button id="openTicketsNowBtn" class="btn btn-success btn-sm" type="button">Open Tickets Now</button>
+        </div>
         <div id="maintenanceFeedback" class="feedback"></div>
       </div>
 
@@ -1094,7 +1087,7 @@
         <div id="ownerRankBox" class="admin-box hidden">
           <div style="font-weight: 700; margin-bottom: 8px;">Assign Rank & Free Bot by Email (Owner Only)</div>
           <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 10px;">
-            Only <strong>Ownership</strong> can assign ranks or change free-bot eligibility by email.
+            Assign Support, Junior Developer, Senior Dev, Lead Dev, Director, or Ownership by email.
           </p>
           <div class="form-grid-2" style="margin-bottom: 8px;">
             <div class="form-group" style="margin-bottom: 0;">
@@ -1211,15 +1204,23 @@
           <div id="profileFeedback" class="feedback"></div>
         </form>
 
-        <h2>Open a New Bot Ticket</h2>
+        <h2>Open a Bot Ticket or Staff Ticket</h2>
         <div class="price-callout">
           <span id="ticketPriceLabel">Current Ticket Price: $0.00 (First Bot Free)</span>
-          <span class="pill host">Hosting Included — No Server Needed</span>
+          <span id="ticketCountdownStatusPill" class="pill warn">4h Timer Active</span>
         </div>
 
         <form id="createTicketForm">
           <div class="form-grid-2">
             <div class="form-group">
+              <label for="ticketKindSelect">Ticket Type</label>
+              <select id="ticketKindSelect">
+                <option value="bot">Custom Bot Order Ticket</option>
+                <option value="staff">Staff Ticket (Support / Developer)</option>
+              </select>
+            </div>
+
+            <div id="botCategoryGroup" class="form-group">
               <label for="ticketBotType">Bot Category</label>
               <select id="ticketBotType">
                 <option value="Moderation & Utility">Moderation & Utility</option>
@@ -1228,6 +1229,17 @@
                 <option value="Custom Bot">Custom Bot</option>
               </select>
             </div>
+
+            <div id="staffRoleGroup" class="form-group hidden">
+              <label for="ticketStaffRole">Staff Role</label>
+              <select id="ticketStaffRole">
+                <option value="Support">Support (Handles Tickets)</option>
+                <option value="Developer">Developer (Script Help: Junior / Senior / Lead Dev)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
             <div class="form-group">
               <label for="ticketPriority">Priority</label>
               <select id="ticketPriority">
@@ -1235,19 +1247,18 @@
                 <option value="High">High</option>
               </select>
             </div>
+            <div class="form-group">
+              <label for="ticketServerName">Discord Server Name or Script Stack (Optional)</label>
+              <input id="ticketServerName" type="text" placeholder="e.g. Apex Gaming / Node.js & discord.js" />
+            </div>
           </div>
 
           <div class="form-group">
-            <label for="ticketServerName">Target Discord Server Name (Optional)</label>
-            <input id="ticketServerName" type="text" placeholder="e.g. Apex Gaming Community" />
+            <label id="ticketDescLabel" for="ticketDescription">Bot Features & Commands Needed</label>
+            <textarea id="ticketDescription" required placeholder="Describe what your bot should do, or apply for Support / Developer script help."></textarea>
           </div>
 
-          <div class="form-group">
-            <label for="ticketDescription">Bot Features & Commands Needed</label>
-            <textarea id="ticketDescription" required placeholder="Describe what your bot should do. We handle hosting for you!"></textarea>
-          </div>
-
-          <button id="submitTicketBtn" class="btn btn-primary" type="submit">Submit Bot Ticket</button>
+          <button id="submitTicketBtn" class="btn btn-primary" type="submit">Submit Ticket</button>
         </form>
         <div id="createTicketFeedback" class="feedback"></div>
       </div>
@@ -1268,7 +1279,7 @@
             <button class="filter-btn" data-status-filter="In Progress" type="button">In Progress</button>
             <button class="filter-btn" data-status-filter="Delivered" type="button">Delivered</button>
           </div>
-          <input id="ticketSearchInput" type="search" placeholder="Search ID, email, rank, category, or server..." style="max-width: 310px;" />
+          <input id="ticketSearchInput" type="search" placeholder="Search ID, email, rank, role, or server..." style="max-width: 310px;" />
         </div>
 
         <div id="ticketsContainer" class="tickets-stack"></div>
@@ -1279,31 +1290,27 @@
       <h2>Frequently Asked Questions</h2>
       <div class="faq-list">
         <details class="faq-item">
-          <summary>Is my first bot really $0.00?</summary>
-          <p>Yes! Every registered account gets their first custom bot for $0.00. Additional bots cost $1.00 each.</p>
+          <summary>What do Support and Developer staff members do?</summary>
+          <p>Support handles user tickets and helps members, while Developers help with scripts across Junior Developer, Senior Dev, and Lead Dev.</p>
         </details>
         <details class="faq-item">
-          <summary>Do I have to host the bot myself?</summary>
-          <p>No. We handle hosting for you so you don't have to worry about server setup or maintenance.</p>
+          <summary>How does the 4-hour countdown work?</summary>
+          <p>A 4-hour countdown runs on the server before tickets open to regular users, so everyone sees the exact same timer.</p>
         </details>
         <details class="faq-item">
-          <summary>Will I stay logged in when refreshing the page?</summary>
-          <p>Yes! Your session is saved securely in the database and browser cookie until you click Log Out or your account is banned.</p>
-        </details>
-        <details class="faq-item">
-          <summary>Can I log in directly with Discord?</summary>
-          <p>Yes! Click Log In with Discord on the login card to sign in with your Discord account.</p>
+          <summary>Is my first custom bot really $0.00?</summary>
+          <p>Yes! Every registered account gets their first custom bot for $0.00. Additional bots cost $1.00 each, with hosting included.</p>
         </details>
       </div>
     </section>
 
     <footer>
-      BotForge Studio • Custom Discord Bots • 1st Bot Free, $1.00 Extra • Hosting Managed by Us •
+      BotForge Studio • Custom Discord Bots & Staff Team •
       <button id="openCookieSettingsBtn" class="footer-link" type="button">Cookie Settings</button>
     </footer>
   </div>
 
-  <!-- Locked Ban Modal (no close button + live countdown for timed bans) -->
+  <!-- Locked Ban Modal -->
   <div id="banModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="banModalHeading">
     <div class="ban-modal-card">
       <div id="banModalBadge" class="ban-modal-badge">BANNED</div>
@@ -1356,16 +1363,12 @@
     <div class="modal-card">
       <h2 style="margin-bottom: 8px;">Owner & Staff Authentication</h2>
       <p style="color: var(--muted); font-size: 0.88rem; margin-bottom: 14px;">
-        Enter <strong>OWNER_PASSWORD</strong> for Ownership access (for both owner accounts) or <strong>ADMIN_PASSWORD</strong> for Lead Dev staff access.
+        Enter <strong>OWNER_PASSWORD</strong> for Ownership access or <strong>ADMIN_PASSWORD</strong> for Lead Dev staff access.
       </p>
       <form id="adminAuthForm">
         <div class="form-group">
           <label for="adminOwnerEmailInput">Owner Account Email (Optional for Owner Password)</label>
-          <select id="adminOwnerEmailInput">
-            <option value="">Default Owner Account</option>
-            <option value="dionvantrimpont6@gmail.com">dionvantrimpont6@gmail.com</option>
-            <option value="dog.expert900@gmail.com">dog.expert900@gmail.com</option>
-          </select>
+          <input id="adminOwnerEmailInput" type="email" placeholder="owner@example.com" />
         </div>
         <div class="form-group">
           <label for="adminPassInput">Owner or Staff Password</label>
@@ -1385,11 +1388,12 @@
     const CONSENT_COOKIE_NAME = "botforge_cookie_consent";
     const FILTER_COOKIE_NAME = "botforge_ticket_filter";
     const LIVE_POLL_INTERVAL_MS = 3000;
+    const FOUR_HOURS_MS = 4 * 60 * 60 * 1000;
 
     const QUICK_REPLIES = [
-      "We received your ticket and started building your bot! Hosting is handled by us.",
-      "Your bot is now hosted and ready. Use the invite link above to add it to your server!",
-      "Could you share a bit more detail about the exact commands or roles you want?"
+      "We received your ticket and started reviewing it right away!",
+      "Our Support & Developer team is checking your request.",
+      "Could you share a bit more detail about your script or bot requirements?"
     ];
 
     function setCookie(name, value, days = 30) {
@@ -1450,7 +1454,9 @@
       maintenance: {
         enabled: false,
         reason: "Scheduled system & bot hosting maintenance.",
-        updatedAt: ""
+        updatedAt: "",
+        ticketsOpensAt: new Date(Date.now() + FOUR_HOURS_MS).toISOString(),
+        ticketsOpen: false
       },
       tickets: [],
       adminUsers: []
@@ -1480,6 +1486,81 @@
         setCookie(SESSION_COOKIE_NAME, sessionToken, 30);
       } else {
         deleteCookie(SESSION_COOKIE_NAME);
+      }
+    }
+
+    function formatHms(msRemaining) {
+      const totalSec = Math.max(0, Math.floor(msRemaining / 1000));
+      const hours = String(Math.floor(totalSec / 3600)).padStart(2, "0");
+      const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
+      const secs = String(totalSec % 60).padStart(2, "0");
+      return `${hours}:${mins}:${secs}`;
+    }
+
+    function isTicketGateOpenForCurrentUser() {
+      if (appState.isOwner) return true;
+      const opensAtMs = appState.maintenance?.ticketsOpensAt
+        ? new Date(appState.maintenance.ticketsOpensAt).getTime()
+        : 0;
+      return opensAtMs <= Date.now();
+    }
+
+    function updateTicketCountdownDisplay() {
+      const opensAtIso = appState.maintenance?.ticketsOpensAt;
+      const opensAtMs = opensAtIso ? new Date(opensAtIso).getTime() : Date.now() + FOUR_HOURS_MS;
+      const remainingMs = Math.max(0, opensAtMs - Date.now());
+      const isOpen = remainingMs <= 0;
+
+      const digitsEl = el("ticketCountdownDigits");
+      const badgeEl = el("ticketGateBadge");
+      const subtextEl = el("countdownSubtext");
+      const targetLabelEl = el("ticketCountdownTargetLabel");
+      const statusPillEl = el("ticketCountdownStatusPill");
+
+      if (digitsEl) {
+        digitsEl.textContent = isOpen ? "00:00:00" : formatHms(remainingMs);
+        digitsEl.classList.toggle("open-now", isOpen);
+      }
+
+      if (badgeEl) {
+        badgeEl.textContent = isOpen ? "Tickets Are Open" : "Tickets Locked — 4h Countdown";
+        badgeEl.className = isOpen ? "pill free" : "pill warn";
+      }
+
+      if (subtextEl) {
+        subtextEl.textContent = isOpen
+          ? "The 4-hour countdown is finished — tickets are now open!"
+          : "New tickets open automatically as soon as the 4-hour countdown reaches 00:00:00.";
+      }
+
+      if (targetLabelEl && opensAtIso) {
+        const targetStr = new Date(opensAtIso).toLocaleTimeString("en-GB", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        });
+        targetLabelEl.textContent = isOpen ? "Opened" : `Opens around ${targetStr}`;
+      }
+
+      const canCreateTicketNow =
+        isTicketGateOpenForCurrentUser() && !(appState.maintenance?.enabled && !appState.isOwner);
+
+      if (statusPillEl) {
+        if (canCreateTicketNow) {
+          statusPillEl.textContent = "Tickets Open";
+          statusPillEl.className = "pill free";
+        } else if (appState.maintenance?.enabled) {
+          statusPillEl.textContent = "Paused (Maintenance)";
+          statusPillEl.className = "pill warn";
+        } else {
+          statusPillEl.textContent = `Opens in ${formatHms(remainingMs)}`;
+          statusPillEl.className = "pill warn";
+        }
+      }
+
+      const submitBtn = el("submitTicketBtn");
+      if (submitBtn) {
+        submitBtn.disabled = !canCreateTicketNow;
       }
     }
 
@@ -1569,13 +1650,9 @@
       }
 
       const banner = el("banAlertBanner");
-      if (banner) {
-        banner.classList.add("hidden");
-      }
+      if (banner) banner.classList.add("hidden");
       const modal = el("banModal");
-      if (modal) {
-        modal.classList.remove("open");
-      }
+      if (modal) modal.classList.remove("open");
     }
 
     document.addEventListener("keydown", (e) => {
@@ -1670,7 +1747,37 @@
       return `<span class="pill banned" title="${escapeText(u.banReason || "")}">Perm Ban</span>`;
     }
 
+    function syncTicketFormKind() {
+      const kind = el("ticketKindSelect").value;
+      const isStaff = kind === "staff";
+      el("botCategoryGroup").classList.toggle("hidden", isStaff);
+      el("staffRoleGroup").classList.toggle("hidden", !isStaff);
+      el("ticketDescLabel").textContent = isStaff
+        ? (el("ticketStaffRole").value === "Developer"
+            ? "Developer Application & Script Experience (Junior / Senior / Lead Dev)"
+            : "Support Application & Ticket Handling Experience")
+        : "Bot Features & Commands Needed";
+      el("ticketDescription").placeholder = isStaff
+        ? (el("ticketStaffRole").value === "Developer"
+            ? "Tell us about your scripting experience, languages/frameworks, and how you help with scripts..."
+            : "Tell us how you handle tickets, help users, and stay active...")
+        : "Describe what your bot should do. We handle hosting for you!";
+    }
+
+    el("ticketKindSelect").addEventListener("change", syncTicketFormKind);
+    el("ticketStaffRole").addEventListener("change", syncTicketFormKind);
+
+    function startStaffApplication(role) {
+      el("ticketKindSelect").value = "staff";
+      el("ticketStaffRole").value = role === "Developer" ? "Developer" : "Support";
+      syncTicketFormKind();
+      const target = appState.user ? el("userTicketCreatorCard") : el("authSection");
+      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
     function applyPreset(category, description) {
+      el("ticketKindSelect").value = "bot";
+      syncTicketFormKind();
       const typeSelect = el("ticketBotType");
       const descInput = el("ticketDescription");
       if (typeSelect) {
@@ -1856,25 +1963,45 @@
       }
     });
 
-    el("saveMaintenanceBtn").addEventListener("click", async () => {
+    async function postMaintenanceUpdate(payload, successMessage) {
       try {
-        const enabled = el("maintenanceStateSelect").value === "true";
-        const reason = el("maintenanceReasonInput").value.trim();
         const data = await apiRequest("/api/admin/maintenance", {
           method: "POST",
-          body: JSON.stringify({ enabled, reason })
+          body: JSON.stringify(payload)
         });
         appState.maintenance = data.maintenance;
         appState.maintenanceDismissed = false;
         el("maintenanceFeedback").style.color = "#86efac";
-        el("maintenanceFeedback").textContent = enabled
-          ? "Maintenance mode enabled."
-          : "Maintenance mode disabled.";
+        el("maintenanceFeedback").textContent = successMessage;
         await refreshAll(true);
       } catch (err) {
         el("maintenanceFeedback").style.color = "#fca5a5";
         el("maintenanceFeedback").textContent = err.message;
       }
+    }
+
+    el("saveMaintenanceBtn").addEventListener("click", () => {
+      postMaintenanceUpdate(
+        {
+          enabled: el("maintenanceStateSelect").value === "true",
+          reason: el("maintenanceReasonInput").value.trim()
+        },
+        "Maintenance settings saved."
+      );
+    });
+
+    el("reset4hTimerBtn").addEventListener("click", () => {
+      postMaintenanceUpdate(
+        { resetCountdown4h: true },
+        "4-hour ticket countdown restarted."
+      );
+    });
+
+    el("openTicketsNowBtn").addEventListener("click", () => {
+      postMaintenanceUpdate(
+        { openTicketsNow: true },
+        "Tickets opened immediately."
+      );
     });
 
     el("applyRankBtn").addEventListener("click", async () => {
@@ -2004,9 +2131,13 @@
       e.preventDefault();
       el("createTicketFeedback").textContent = "";
       try {
+        const ticketKind = el("ticketKindSelect").value;
+        const staffRole = el("ticketStaffRole").value;
         const data = await apiRequest("/api/tickets", {
           method: "POST",
           body: JSON.stringify({
+            ticketKind,
+            staffRole,
             botType: el("ticketBotType").value,
             priority: el("ticketPriority").value,
             serverName: el("ticketServerName").value.trim(),
@@ -2014,8 +2145,9 @@
           })
         });
         el("createTicketForm").reset();
+        syncTicketFormKind();
         el("createTicketFeedback").style.color = "#86efac";
-        el("createTicketFeedback").textContent = `Ticket ${data.ticket.id} created (${data.ticket.price} • Hosting included).`;
+        el("createTicketFeedback").textContent = `Ticket ${data.ticket.id} created (${data.ticket.botType}).`;
         await refreshAll(true);
       } catch (err) {
         el("createTicketFeedback").style.color = "#fca5a5";
@@ -2130,10 +2262,10 @@
       }
 
       const isBlockedForUser = Boolean(m.enabled && !appState.isOwner);
-      el("submitTicketBtn").disabled = isBlockedForUser;
       document.querySelectorAll("button[id^='send-chat-btn-']").forEach((btn) => {
         btn.disabled = isBlockedForUser;
       });
+      updateTicketCountdownDisplay();
     }
 
     function renderAdminPanel() {
@@ -2243,7 +2375,7 @@
 
       if (appState.searchTerm) {
         list = list.filter((t) => {
-          const hay = [t.id, t.userEmail, t.userName, t.userRank, t.botType, t.serverName, t.status]
+          const hay = [t.id, t.userEmail, t.userName, t.userRank, t.botType, t.staffRole, t.serverName, t.status]
             .join(" ")
             .toLowerCase();
           return hay.includes(appState.searchTerm);
@@ -2279,6 +2411,11 @@
               ? "status-badge progress"
               : "status-badge";
 
+          const kindPill =
+            t.ticketKind === "staff"
+              ? `<span class="pill host" style="padding: 2px 8px; font-size: 0.74rem;">Staff: ${escapeText(t.staffRole || "Support")}</span>`
+              : `<span class="pill free" style="padding: 2px 8px; font-size: 0.74rem;">${escapeText(t.price)}</span>`;
+
           const msgs = Array.isArray(t.messages) ? t.messages : [];
           const msgsHtml = msgs
             .map(
@@ -2304,8 +2441,7 @@
                   <strong>${escapeText(t.id)}</strong>
                   <span style="color: var(--muted);">•</span>
                   <span>${escapeText(t.botType)}</span>
-                  <span style="color: var(--muted);">•</span>
-                  <strong>${escapeText(t.price)}</strong>
+                  ${kindPill}
                   ${renderRankBadgeHtml(t.userRank)}
                   ${t.userBanned && t.userRank !== "Ownership" ? `<span class="pill banned" style="padding: 2px 8px; font-size: 0.74rem;">User Banned</span>` : ""}
                   <span class="pill" style="padding: 2px 8px; font-size: 0.74rem;">Priority: ${escapeText(t.priority || "Normal")}</span>
@@ -2314,15 +2450,15 @@
               </div>
 
               <div class="ticket-meta">
-                Client: <strong>${escapeText(t.userName)}</strong> (${escapeText(t.userEmail)})
+                Member: <strong>${escapeText(t.userName)}</strong> (${escapeText(t.userEmail)})
                 ${t.userDiscord ? `• Discord: <strong>${escapeText(t.userDiscord)}</strong>` : ""}
-                • Server: <strong>${escapeText(t.serverName || "Not specified")}</strong>
+                ${t.serverName ? `• Detail: <strong>${escapeText(t.serverName)}</strong>` : ""}
                 • Opened: ${escapeText(t.createdAt)}
               </div>
 
               ${
                 t.inviteLink
-                  ? `<div class="delivery-box"><strong>Bot Ready & Hosted:</strong> Invite Link: <a href="${escapeText(t.inviteLink)}" target="_blank" rel="noopener noreferrer" style="text-decoration: underline;">${escapeText(t.inviteLink)}</a></div>`
+                  ? `<div class="delivery-box"><strong>Link / Notes:</strong> <a href="${escapeText(t.inviteLink)}" target="_blank" rel="noopener noreferrer" style="text-decoration: underline;">${escapeText(t.inviteLink)}</a></div>`
                   : ""
               }
 
@@ -2353,11 +2489,11 @@
                         </select>
                       </div>
                       <div class="form-group" style="margin-bottom: 0;">
-                        <label for="admin-invite-${escapeText(t.id)}">Hosted Bot Invite URL</label>
-                        <input id="admin-invite-${escapeText(t.id)}" type="url" value="${escapeText(t.inviteLink || "")}" placeholder="https://discord.com/oauth2/authorize?..." />
+                        <label for="admin-invite-${escapeText(t.id)}">Bot Invite URL / Staff Link</label>
+                        <input id="admin-invite-${escapeText(t.id)}" type="url" value="${escapeText(t.inviteLink || "")}" placeholder="https://..." />
                       </div>
                     </div>
-                    <button class="btn btn-success btn-sm" style="margin-top: 10px;" type="button" onclick="saveTicketAdminMeta('${escapeText(t.id)}')">Save Status & Invite Link</button>
+                    <button class="btn btn-success btn-sm" style="margin-top: 10px;" type="button" onclick="saveTicketAdminMeta('${escapeText(t.id)}')">Save Status & Link</button>
                   </div>
                 `
                   : ""
@@ -2478,6 +2614,8 @@
       }
     }
 
+    setInterval(updateTicketCountdownDisplay, 1000);
+
     setInterval(() => {
       if (!document.hidden && (appState.user || appState.isAdmin || appState.banned)) {
         refreshAll(false);
@@ -2503,6 +2641,7 @@
       window.history.replaceState({}, document.title, window.location.pathname);
     }
 
+    syncTicketFormKind();
     initCookieBanner();
     refreshAll(true);
   </script>
