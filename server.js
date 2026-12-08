@@ -19,7 +19,9 @@ const MAIL_FROM = process.env.MAIL_FROM || "BotForge Studio <onboarding@resend.d
 const APP_BASE_URL = process.env.APP_BASE_URL || "https://botforge-studio.onrender.com";
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
+const OWNER_PASSWORD = process.env.OWNER_PASSWORD || "";
 const LEAD_DEV_EMAIL = (process.env.LEAD_DEV_EMAIL || "").trim().toLowerCase();
+
 const OWNER_EMAILS = String(process.env.OWNER_EMAIL || "")
   .split(",")
   .map((e) => e.trim().toLowerCase())
@@ -53,7 +55,7 @@ const STAFF_RANKS = [
   "Ownership"
 ];
 
-const BAN_CAPABLE_RANKS = [
+const JUNIOR_DEV_PLUS_RANKS = [
   "Junior Developer",
   "Senior Dev",
   "Lead Dev",
@@ -156,8 +158,15 @@ const TicketModel = mongoose.model("Ticket", ticketSchema);
 const MaintenanceModel = mongoose.model("Maintenance", maintenanceSchema);
 
 // ==========================================
-// HELPERS & BAN LOGIC
+// HELPERS & PERMISSIONS
 // ==========================================
+function safeEqualString(a, b) {
+  const bufA = Buffer.from(String(a || ""), "utf8");
+  const bufB = Buffer.from(String(b || ""), "utf8");
+  if (bufA.length === 0 || bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString("hex");
   const derived = crypto.scryptSync(password, salt, 64).toString("hex");
@@ -237,11 +246,11 @@ function isProtectedOwnerUser(user) {
   return user.rank === "Ownership" || isOwnerEmail(user.email);
 }
 
-function hasBanPermission(auth) {
+function hasJuniorDevPlusPermission(auth) {
   if (!auth) return false;
   if (auth.isOwner) return true;
   const normalizedRank = auth.rank === "Admin" ? "Director" : auth.rank || "";
-  return Boolean(auth.isAdmin && BAN_CAPABLE_RANKS.includes(normalizedRank));
+  return Boolean(auth.isAdmin && JUNIOR_DEV_PLUS_RANKS.includes(normalizedRank));
 }
 
 function parseBanDuration(durationKey) {
@@ -386,6 +395,44 @@ async function getMaintenanceState() {
   };
 }
 
+async function ensureOwnerUser(requestedEmail = "", clientIp = "") {
+  const cleanRequested = String(requestedEmail || "").trim().toLowerCase();
+  const targetEmail = isOwnerEmail(cleanRequested)
+    ? cleanRequested
+    : OWNER_EMAILS[0] || "owner@botforge.local";
+
+  const localPart = targetEmail.split("@")[0] || "Owner";
+  const defaultName = localPart
+    .split(/[._-]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ") || "Owner";
+
+  let user = await UserModel.findOne({ email: targetEmail });
+  if (!user) {
+    user = await UserModel.create({
+      name: defaultName,
+      email: targetEmail,
+      lastIp: clientIp,
+      rank: "Ownership",
+      banned: false,
+      banReason: "",
+      banType: "none",
+      banExpiresAt: null
+    });
+  } else {
+    user.rank = "Ownership";
+    user.banned = false;
+    user.banReason = "";
+    user.banType = "none";
+    user.banExpiresAt = null;
+    if (clientIp) user.lastIp = clientIp;
+    await user.save();
+  }
+
+  return user;
+}
+
 async function resolveAuth(req) {
   const maintenance = await getMaintenanceState();
   const token = extractToken(req);
@@ -401,6 +448,7 @@ async function resolveAuth(req) {
       rank: "Starter",
       isAdmin: false,
       canManage: false,
+      canManageMaintenance: false,
       isOwner: false,
       banned: true,
       banReason: ipOnlyBan.reason,
@@ -417,6 +465,7 @@ async function resolveAuth(req) {
       rank: "Starter",
       isAdmin: false,
       canManage: false,
+      canManageMaintenance: false,
       isOwner: false,
       banned: false,
       banReason: "",
@@ -434,6 +483,7 @@ async function resolveAuth(req) {
       rank: "Starter",
       isAdmin: false,
       canManage: false,
+      canManageMaintenance: false,
       isOwner: false,
       banned: false,
       banReason: "",
@@ -446,12 +496,27 @@ async function resolveAuth(req) {
   if (session.isStaffSession) {
     const staffRank = session.staffRank === "Admin" ? "Director" : session.staffRank || "Lead Dev";
     const isOwner = staffRank === "Ownership";
+    const linkedUser = session.userId ? await UserModel.findById(session.userId).lean() : null;
+
     return {
       token,
-      user: null,
+      user: linkedUser
+        ? {
+            id: String(linkedUser._id),
+            name: linkedUser.name,
+            email: linkedUser.email,
+            discord: linkedUser.discord || "",
+            discordId: linkedUser.discordId || "",
+            rank: isOwner ? "Ownership" : staffRank,
+            botsOrdered: linkedUser.botsOrdered || 0,
+            freeBotUsed: Boolean(linkedUser.freeBotUsed),
+            banned: false
+          }
+        : null,
       rank: staffRank,
       isAdmin: true,
       canManage: true,
+      canManageMaintenance: isOwner || JUNIOR_DEV_PLUS_RANKS.includes(staffRank),
       isOwner,
       banned: false,
       banReason: "",
@@ -473,6 +538,7 @@ async function resolveAuth(req) {
       rank: "Starter",
       isAdmin: false,
       canManage: false,
+      canManageMaintenance: false,
       isOwner: false,
       banned: false,
       banReason: "",
@@ -494,6 +560,7 @@ async function resolveAuth(req) {
       rank: "Starter",
       isAdmin: false,
       canManage: false,
+      canManageMaintenance: false,
       isOwner: false,
       banned: true,
       banReason: (entityBan && entityBan.reason) || user.banReason || "Violation of platform rules",
@@ -515,6 +582,7 @@ async function resolveAuth(req) {
   const normalizedRank = user.rank === "Admin" ? "Director" : user.rank || "Starter";
   const isOwner = isOwnerEmail(normalizedEmail) || normalizedRank === "Ownership";
   const isAdmin = isOwner || STAFF_RANKS.includes(normalizedRank);
+  const effectiveRank = isOwner ? "Ownership" : normalizedRank;
 
   return {
     token,
@@ -524,14 +592,15 @@ async function resolveAuth(req) {
       email: user.email,
       discord: user.discord || "",
       discordId: user.discordId || "",
-      rank: isOwner ? "Ownership" : normalizedRank,
+      rank: effectiveRank,
       botsOrdered: user.botsOrdered || 0,
       freeBotUsed: Boolean(user.freeBotUsed),
       banned: false
     },
-    rank: isOwner ? "Ownership" : normalizedRank,
+    rank: effectiveRank,
     isAdmin,
     canManage: isAdmin,
+    canManageMaintenance: isOwner || JUNIOR_DEV_PLUS_RANKS.includes(effectiveRank),
     isOwner,
     banned: false,
     banReason: "",
@@ -555,6 +624,7 @@ app.get("/api/session", async (req, res) => {
       rank: auth.rank,
       isAdmin: auth.isAdmin,
       canManage: auth.canManage,
+      canManageMaintenance: auth.canManageMaintenance,
       isOwner: auth.isOwner,
       banned: auth.banned,
       banReason: auth.banReason,
@@ -1139,14 +1209,39 @@ app.delete("/api/tickets/:id", async (req, res) => {
 app.post("/api/admin/login", async (req, res) => {
   try {
     const password = String(req.body.password || "");
+    const requestedOwnerEmail = String(req.body.ownerEmail || "").trim().toLowerCase();
     const currentAuth = await resolveAuth(req);
+    const clientIp = getClientIp(req);
 
     if (currentAuth.isOwner) {
       return res.json({ token: currentAuth.token, rank: "Ownership" });
     }
 
-    if (!ADMIN_PASSWORD || password !== ADMIN_PASSWORD) {
-      return res.status(401).json({ error: "Invalid staff password." });
+    if (OWNER_PASSWORD && safeEqualString(password, OWNER_PASSWORD)) {
+      if (requestedOwnerEmail && OWNER_EMAILS.length > 0 && !isOwnerEmail(requestedOwnerEmail)) {
+        return res.status(403).json({ error: "That email is not listed in OWNER_EMAIL." });
+      }
+
+      const ownerUser = await ensureOwnerUser(requestedOwnerEmail, clientIp);
+      const token = crypto.randomBytes(32).toString("hex");
+      await SessionModel.create({
+        token,
+        userId: ownerUser._id,
+        email: ownerUser.email,
+        isStaffSession: true,
+        staffRank: "Ownership"
+      });
+
+      setSessionCookie(res, token, req);
+      return res.json({
+        token,
+        rank: "Ownership",
+        ownerEmail: ownerUser.email
+      });
+    }
+
+    if (!ADMIN_PASSWORD || !safeEqualString(password, ADMIN_PASSWORD)) {
+      return res.status(401).json({ error: "Invalid owner or staff password." });
     }
 
     const token = crypto.randomBytes(32).toString("hex");
@@ -1159,10 +1254,10 @@ app.post("/api/admin/login", async (req, res) => {
     });
 
     setSessionCookie(res, token, req);
-    res.json({ token, rank: "Lead Dev" });
+    return res.json({ token, rank: "Lead Dev" });
   } catch (err) {
     console.error("POST /api/admin/login error:", err);
-    res.status(500).json({ error: "Staff login failed." });
+    return res.status(500).json({ error: "Staff login failed." });
   }
 });
 
@@ -1197,8 +1292,10 @@ app.get("/api/admin/users", async (req, res) => {
 app.post("/api/admin/maintenance", async (req, res) => {
   try {
     const auth = await resolveAuth(req);
-    if (!auth.isOwner) {
-      return res.status(403).json({ error: "Only ownership can toggle maintenance mode." });
+    if (!hasJuniorDevPlusPermission(auth)) {
+      return res.status(403).json({
+        error: "Junior Developer and higher ranks are required to toggle maintenance mode."
+      });
     }
 
     const enabled = Boolean(req.body.enabled);
@@ -1290,7 +1387,7 @@ app.post("/api/admin/users/free-bot", async (req, res) => {
 app.post("/api/admin/users/ban", async (req, res) => {
   try {
     const auth = await resolveAuth(req);
-    if (!hasBanPermission(auth)) {
+    if (!hasJuniorDevPlusPermission(auth)) {
       return res.status(403).json({
         error: "Junior Developer and higher ranks are required to ban or unban users."
       });
@@ -1407,7 +1504,7 @@ app.post("/api/admin/reset-data", async (req, res) => {
     await TicketModel.deleteMany({});
     await BannedEntityModel.deleteMany({});
     if (OWNER_EMAILS.length > 0) {
-      await UserModel.deleteMany({ email: { $nin: OWNER_EMAILS } });
+      await UserModel.deleteMany({ email: { $nin: OWNER_EMAILS }, rank: { $ne: "Ownership" } });
     } else {
       await UserModel.deleteMany({ rank: { $ne: "Ownership" } });
     }
