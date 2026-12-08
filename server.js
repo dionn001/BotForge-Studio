@@ -78,6 +78,15 @@ const JUNIOR_DEV_PLUS_RANKS = [
   "Ownership"
 ];
 
+const TICKET_STATUSES = [
+  "Open",
+  "In Progress",
+  "Delivered",
+  "Accepted",
+  "Rejected",
+  "Closed"
+];
+
 const BAN_DURATIONS_MS = {
   perm: null,
   "10m": 10 * 60 * 1000,
@@ -130,7 +139,7 @@ const sessionSchema = new mongoose.Schema({
 const messageSchema = new mongoose.Schema(
   {
     sender: { type: String, required: true },
-    role: { type: String, enum: ["user", "admin"], default: "user" },
+    role: { type: String, enum: ["user", "admin", "system"], default: "user" },
     text: { type: String, required: true },
     time: {
       type: String,
@@ -155,7 +164,7 @@ const ticketSchema = new mongoose.Schema({
   serverName: { type: String, default: "" },
   description: { type: String, required: true },
   price: { type: String, default: "$0.00" },
-  status: { type: String, enum: ["Open", "In Progress", "Delivered"], default: "Open" },
+  status: { type: String, enum: TICKET_STATUSES, default: "Open" },
   inviteLink: { type: String, default: "" },
   messages: { type: [messageSchema], default: [] },
   createdAt: { type: String, default: () => new Date().toLocaleString("en-GB") }
@@ -1197,6 +1206,10 @@ app.post("/api/tickets/:id/messages", async (req, res) => {
       return res.status(403).json({ error: "Access denied for this ticket." });
     }
 
+    if (["Closed", "Rejected"].includes(ticket.status) && !auth.isAdmin) {
+      return res.status(403).json({ error: "This ticket or application is closed." });
+    }
+
     const senderName = auth.isAdmin
       ? `${auth.user ? auth.user.name : "Staff"} (${auth.rank})`
       : auth.user.name;
@@ -1216,11 +1229,12 @@ app.post("/api/tickets/:id/messages", async (req, res) => {
   }
 });
 
+// Close / Accept / Reject / Update ticket or staff application
 app.patch("/api/tickets/:id/manage", async (req, res) => {
   try {
     const auth = await resolveAuth(req);
-    if (!auth.isAdmin) {
-      return res.status(403).json({ error: "Only staff or ownership can update ticket status." });
+    if (!auth.user && !auth.isAdmin) {
+      return res.status(401).json({ error: "Not signed in." });
     }
 
     const ticket = await TicketModel.findOne({ id: req.params.id });
@@ -1228,9 +1242,36 @@ app.patch("/api/tickets/:id/manage", async (req, res) => {
       return res.status(404).json({ error: "Ticket not found." });
     }
 
-    if (req.body.status && ["Open", "In Progress", "Delivered"].includes(req.body.status)) {
-      ticket.status = req.body.status;
+    const isOwnerOfTicket = auth.user && String(ticket.userId) === String(auth.user.id);
+    const requestedStatus = req.body.status ? String(req.body.status) : "";
+
+    // Regular ticket owner can close their own ticket/application
+    if (!auth.isAdmin) {
+      if (!isOwnerOfTicket || requestedStatus !== "Closed") {
+        return res.status(403).json({ error: "Only staff can change status to this value." });
+      }
+      ticket.status = "Closed";
+      ticket.messages.push({
+        sender: auth.user.name,
+        role: "system",
+        text: `Closed by ${auth.user.name}.`,
+        time: new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
+      });
+      await ticket.save();
+      return res.json({ ticket });
     }
+
+    if (requestedStatus && TICKET_STATUSES.includes(requestedStatus) && requestedStatus !== ticket.status) {
+      ticket.status = requestedStatus;
+      const actor = `${auth.user ? auth.user.name : "Staff"} (${auth.rank})`;
+      ticket.messages.push({
+        sender: actor,
+        role: "system",
+        text: `Status changed to ${requestedStatus}.`,
+        time: new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
+      });
+    }
+
     if (typeof req.body.inviteLink === "string") {
       ticket.inviteLink = req.body.inviteLink.trim();
     }
