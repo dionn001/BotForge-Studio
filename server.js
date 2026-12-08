@@ -11,7 +11,7 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
 // ==========================================
-// ENVIRONMENT CONFIGURATIE
+// ENVIRONMENT CONFIGURATION
 // ==========================================
 const MONGODB_URI = process.env.MONGODB_URI;
 const RESEND_API_KEY = process.env.RESEND_API_KEY;
@@ -43,6 +43,14 @@ const VALID_RANKS = [
 
 const STAFF_RANKS = [
   "Support",
+  "Junior Developer",
+  "Senior Dev",
+  "Lead Dev",
+  "Director",
+  "Ownership"
+];
+
+const BAN_CAPABLE_RANKS = [
   "Junior Developer",
   "Senior Dev",
   "Lead Dev",
@@ -106,7 +114,7 @@ const messageSchema = new mongoose.Schema(
     text: { type: String, required: true },
     time: {
       type: String,
-      default: () => new Date().toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })
+      default: () => new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
     }
   },
   { _id: false }
@@ -128,7 +136,7 @@ const ticketSchema = new mongoose.Schema({
   status: { type: String, enum: ["Open", "In Progress", "Delivered"], default: "Open" },
   inviteLink: { type: String, default: "" },
   messages: { type: [messageSchema], default: [] },
-  createdAt: { type: String, default: () => new Date().toLocaleString("nl-NL") }
+  createdAt: { type: String, default: () => new Date().toLocaleString("en-GB") }
 });
 
 const maintenanceSchema = new mongoose.Schema({
@@ -145,7 +153,7 @@ const TicketModel = mongoose.model("Ticket", ticketSchema);
 const MaintenanceModel = mongoose.model("Maintenance", maintenanceSchema);
 
 // ==========================================
-// HULPFUNCTIES & BAN-LOGICA
+// HELPERS & BAN LOGIC
 // ==========================================
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString("hex");
@@ -223,6 +231,13 @@ function isProtectedOwnerUser(user) {
     user.rank === "Ownership" ||
     Boolean(OWNER_EMAIL && normalizedEmail === OWNER_EMAIL)
   );
+}
+
+function hasBanPermission(auth) {
+  if (!auth) return false;
+  if (auth.isOwner) return true;
+  const normalizedRank = auth.rank === "Admin" ? "Director" : auth.rank || "";
+  return Boolean(auth.isAdmin && BAN_CAPABLE_RANKS.includes(normalizedRank));
 }
 
 function parseBanDuration(durationKey) {
@@ -307,18 +322,18 @@ async function sendWelcomeEmail(toEmail, name) {
       body: JSON.stringify({
         from: MAIL_FROM,
         to: [toEmail],
-        subject: "Welkom bij BotForge Studio!",
+        subject: "Welcome to BotForge Studio!",
         html: `
           <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #111;">
-            <h2>Welkom bij BotForge Studio, ${escapeHtml(name || "gebruiker")}!</h2>
-            <p>Je account is aangemaakt. Je eerste custom Discord-bot is <strong>$0.00</strong> en extra bots kosten <strong>$1.00</strong>.</p>
-            <p>Hosting wordt voor je geregeld — open een ticket in het portaal om je bot aan te vragen.</p>
+            <h2>Welcome to BotForge Studio, ${escapeHtml(name || "user")}!</h2>
+            <p>Your account is ready. Your first custom Discord bot is <strong>$0.00</strong> and additional bots are <strong>$1.00</strong>.</p>
+            <p>We handle hosting for you — open a ticket in the portal whenever you are ready.</p>
           </div>
         `
       })
     });
   } catch (err) {
-    console.error("Fout bij versturen welkomstmail:", err);
+    console.error("Failed to send welcome email:", err);
   }
 }
 
@@ -334,19 +349,19 @@ async function sendPasswordResetEmail(toEmail, name, resetUrl) {
       body: JSON.stringify({
         from: MAIL_FROM,
         to: [toEmail],
-        subject: "Wachtwoord resetten — BotForge Studio",
+        subject: "Reset your password — BotForge Studio",
         html: `
           <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #111;">
-            <h2>Wachtwoord resetten voor BotForge Studio</h2>
-            <p>Hoi ${escapeHtml(name || "gebruiker")},</p>
-            <p>Klik op de link hieronder om binnen 1 uur een nieuw wachtwoord in te stellen:</p>
+            <h2>Reset your BotForge Studio password</h2>
+            <p>Hi ${escapeHtml(name || "there")},</p>
+            <p>Click the link below within 1 hour to set a new password:</p>
             <p><a href="${escapeHtml(resetUrl)}">${escapeHtml(resetUrl)}</a></p>
           </div>
         `
       })
     });
   } catch (err) {
-    console.error("Fout bij versturen resetmail:", err);
+    console.error("Failed to send password reset email:", err);
   }
 }
 
@@ -544,8 +559,8 @@ app.get("/api/session", async (req, res) => {
       maintenance: auth.maintenance
     });
   } catch (err) {
-    console.error("GET /api/session fout:", err);
-    res.status(500).json({ error: "Kon sessie niet ophalen." });
+    console.error("GET /api/session error:", err);
+    res.status(500).json({ error: "Could not load session." });
   }
 });
 
@@ -568,12 +583,12 @@ app.post("/api/auth/register", async (req, res) => {
     const password = String(req.body.password || "");
 
     if (!name || !email || password.length < 6) {
-      return res.status(400).json({ error: "Vul naam, geldig e-mailadres en wachtwoord (min. 6 tekens) in." });
+      return res.status(400).json({ error: "Please enter a name, valid email, and password (min. 6 characters)." });
     }
 
     const existing = await UserModel.findOne({ email });
     if (existing) {
-      return res.status(409).json({ error: "Er bestaat al een account met dit e-mailadres." });
+      return res.status(409).json({ error: "An account with this email already exists." });
     }
 
     const initialRank = OWNER_EMAIL && email === OWNER_EMAIL ? "Ownership" : "Starter";
@@ -602,8 +617,8 @@ app.post("/api/auth/register", async (req, res) => {
     setSessionCookie(res, token, req);
     res.status(201).json({ token, user: { id: String(newUser._id), name: newUser.name, email: newUser.email } });
   } catch (err) {
-    console.error("POST /api/auth/register fout:", err);
-    res.status(500).json({ error: "Registratie mislukt." });
+    console.error("POST /api/auth/register error:", err);
+    res.status(500).json({ error: "Registration failed." });
   }
 });
 
@@ -624,12 +639,12 @@ app.post("/api/auth/login", async (req, res) => {
     const password = String(req.body.password || "");
 
     if (!email || !password) {
-      return res.status(400).json({ error: "Vul e-mailadres en wachtwoord in." });
+      return res.status(400).json({ error: "Please enter both email and password." });
     }
 
     let user = await UserModel.findOne({ email });
     if (!user || !verifyPassword(password, user.passwordHash)) {
-      return res.status(401).json({ error: "Ongeldig e-mailadres of wachtwoord." });
+      return res.status(401).json({ error: "Invalid email or password." });
     }
 
     user = await clearExpiredUserBanIfNeeded(user);
@@ -664,8 +679,8 @@ app.post("/api/auth/login", async (req, res) => {
     setSessionCookie(res, token, req);
     res.json({ token, user: { id: String(user._id), name: user.name, email: user.email } });
   } catch (err) {
-    console.error("POST /api/auth/login fout:", err);
-    res.status(500).json({ error: "Inloggen mislukt." });
+    console.error("POST /api/auth/login error:", err);
+    res.status(500).json({ error: "Login failed." });
   }
 });
 
@@ -678,8 +693,8 @@ app.post("/api/auth/logout", async (req, res) => {
     clearSessionCookie(res);
     res.json({ ok: true });
   } catch (err) {
-    console.error("POST /api/auth/logout fout:", err);
-    res.status(500).json({ error: "Uitloggen mislukt." });
+    console.error("POST /api/auth/logout error:", err);
+    res.status(500).json({ error: "Logout failed." });
   }
 });
 
@@ -692,7 +707,7 @@ app.post("/api/auth/forgot-password", async (req, res) => {
 
     const email = String(req.body.email || "").trim().toLowerCase();
     if (!email) {
-      return res.status(400).json({ error: "Vul een geldig e-mailadres in." });
+      return res.status(400).json({ error: "Please enter a valid email address." });
     }
 
     const user = await UserModel.findOne({ email });
@@ -710,11 +725,11 @@ app.post("/api/auth/forgot-password", async (req, res) => {
 
     res.json({
       ok: true,
-      message: "Als dit e-mailadres bekend is, is er een resetlink verstuurd."
+      message: "If that email is registered, a password reset link has been sent."
     });
   } catch (err) {
-    console.error("POST /api/auth/forgot-password fout:", err);
-    res.status(500).json({ error: "Kon resetlink niet versturen." });
+    console.error("POST /api/auth/forgot-password error:", err);
+    res.status(500).json({ error: "Could not send reset link." });
   }
 });
 
@@ -729,7 +744,7 @@ app.post("/api/auth/reset-password", async (req, res) => {
     const newPassword = String(req.body.password || "");
 
     if (!token || newPassword.length < 6) {
-      return res.status(400).json({ error: "Ongeldige link of wachtwoord korter dan 6 tekens." });
+      return res.status(400).json({ error: "Invalid link or password shorter than 6 characters." });
     }
 
     const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
@@ -739,7 +754,7 @@ app.post("/api/auth/reset-password", async (req, res) => {
     });
 
     if (!user || user.banned) {
-      return res.status(400).json({ error: "Deze resetlink is ongeldig of verlopen." });
+      return res.status(400).json({ error: "This reset link is invalid or expired." });
     }
 
     user.passwordHash = hashPassword(newPassword);
@@ -747,10 +762,10 @@ app.post("/api/auth/reset-password", async (req, res) => {
     user.resetPasswordExpiresAt = null;
     await user.save();
 
-    res.json({ ok: true, message: "Je wachtwoord is aangepast. Je kunt nu inloggen." });
+    res.json({ ok: true, message: "Your password has been updated. You can now log in." });
   } catch (err) {
-    console.error("POST /api/auth/reset-password fout:", err);
-    res.status(500).json({ error: "Kon wachtwoord niet resetten." });
+    console.error("POST /api/auth/reset-password error:", err);
+    res.status(500).json({ error: "Could not reset password." });
   }
 });
 
@@ -803,7 +818,7 @@ app.get("/api/auth/discord/callback", async (req, res) => {
 
     const tokenData = await tokenRes.json();
     if (!tokenRes.ok || !tokenData.access_token) {
-      console.error("Discord token fout:", tokenData);
+      console.error("Discord token error:", tokenData);
       return res.redirect("/?discordError=token_failed");
     }
 
@@ -813,7 +828,7 @@ app.get("/api/auth/discord/callback", async (req, res) => {
 
     const dcUser = await userRes.json();
     if (!userRes.ok || !dcUser || !dcUser.id) {
-      console.error("Discord profiel fout:", dcUser);
+      console.error("Discord profile error:", dcUser);
       return res.redirect("/?discordError=profile_failed");
     }
 
@@ -886,13 +901,13 @@ app.get("/api/auth/discord/callback", async (req, res) => {
     setSessionCookie(res, sessionToken, req);
     return res.redirect("/");
   } catch (err) {
-    console.error("Discord OAuth callback fout:", err);
+    console.error("Discord OAuth callback error:", err);
     return res.redirect("/?discordError=server_error");
   }
 });
 
 // ==========================================
-// PROFIEL & TICKETS
+// PROFILE & TICKETS
 // ==========================================
 app.put("/api/profile", async (req, res) => {
   try {
@@ -901,16 +916,16 @@ app.put("/api/profile", async (req, res) => {
       return res.status(403).json({ error: auth.banReason, banned: true });
     }
     if (!auth.user) {
-      return res.status(401).json({ error: "Niet ingelogd." });
+      return res.status(401).json({ error: "Not signed in." });
     }
     if (auth.maintenance.enabled && !auth.isOwner) {
-      return res.status(503).json({ error: "Platform is in maintenance mode." });
+      return res.status(503).json({ error: "Platform is currently in maintenance mode." });
     }
 
     const name = String(req.body.name || "").trim();
     const discord = String(req.body.discord || "").trim();
     if (!name) {
-      return res.status(400).json({ error: "Naam is verplicht." });
+      return res.status(400).json({ error: "Display name is required." });
     }
 
     const updated = await UserModel.findByIdAndUpdate(
@@ -928,8 +943,8 @@ app.put("/api/profile", async (req, res) => {
       }
     });
   } catch (err) {
-    console.error("PUT /api/profile fout:", err);
-    res.status(500).json({ error: "Kon profiel niet bijwerken." });
+    console.error("PUT /api/profile error:", err);
+    res.status(500).json({ error: "Could not update profile." });
   }
 });
 
@@ -940,15 +955,15 @@ app.get("/api/tickets", async (req, res) => {
       return res.status(403).json({ error: auth.banReason, banned: true });
     }
     if (!auth.user && !auth.isAdmin) {
-      return res.status(401).json({ error: "Niet ingelogd." });
+      return res.status(401).json({ error: "Not signed in." });
     }
 
     const query = auth.isAdmin ? {} : { userId: auth.user.id };
     const tickets = await TicketModel.find(query).sort({ _id: -1 }).lean();
     res.json({ tickets });
   } catch (err) {
-    console.error("GET /api/tickets fout:", err);
-    res.status(500).json({ error: "Kon tickets niet laden." });
+    console.error("GET /api/tickets error:", err);
+    res.status(500).json({ error: "Could not load tickets." });
   }
 });
 
@@ -959,10 +974,10 @@ app.post("/api/tickets", async (req, res) => {
       return res.status(403).json({ error: auth.banReason, banned: true });
     }
     if (!auth.user) {
-      return res.status(401).json({ error: "Log in om een ticket te openen." });
+      return res.status(401).json({ error: "Please log in to open a ticket." });
     }
     if (auth.maintenance.enabled && !auth.isOwner) {
-      return res.status(503).json({ error: "Nieuwe tickets zijn tijdelijk gepauzeerd tijdens maintenance." });
+      return res.status(503).json({ error: "New tickets are paused during maintenance mode." });
     }
 
     const botType = String(req.body.botType || "Custom Bot").trim();
@@ -971,12 +986,12 @@ app.post("/api/tickets", async (req, res) => {
     const description = String(req.body.description || "").trim();
 
     if (!description) {
-      return res.status(400).json({ error: "Beschrijf wat de bot moet doen." });
+      return res.status(400).json({ error: "Please describe what your bot should do." });
     }
 
     const dbUser = await UserModel.findById(auth.user.id);
     if (!dbUser || (dbUser.banned && !isProtectedOwnerUser(dbUser))) {
-      return res.status(403).json({ error: "Account niet beschikbaar." });
+      return res.status(403).json({ error: "Account unavailable." });
     }
 
     const isFree = !dbUser.freeBotUsed;
@@ -1003,7 +1018,7 @@ app.post("/api/tickets", async (req, res) => {
           sender: dbUser.name,
           role: "user",
           text: description,
-          time: new Date().toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })
+          time: new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
         }
       ]
     });
@@ -1016,8 +1031,8 @@ app.post("/api/tickets", async (req, res) => {
 
     res.status(201).json({ ticket });
   } catch (err) {
-    console.error("POST /api/tickets fout:", err);
-    res.status(500).json({ error: "Kon ticket niet aanmaken." });
+    console.error("POST /api/tickets error:", err);
+    res.status(500).json({ error: "Could not create ticket." });
   }
 });
 
@@ -1028,25 +1043,25 @@ app.post("/api/tickets/:id/messages", async (req, res) => {
       return res.status(403).json({ error: auth.banReason, banned: true });
     }
     if (!auth.user && !auth.isAdmin) {
-      return res.status(401).json({ error: "Niet ingelogd." });
+      return res.status(401).json({ error: "Not signed in." });
     }
     if (auth.maintenance.enabled && !auth.isOwner) {
-      return res.status(503).json({ error: "Chatberichten zijn tijdelijk gepauzeerd tijdens maintenance." });
+      return res.status(503).json({ error: "Chat messages are paused during maintenance mode." });
     }
 
     const text = String(req.body.text || "").trim();
     if (!text) {
-      return res.status(400).json({ error: "Bericht mag niet leeg zijn." });
+      return res.status(400).json({ error: "Message cannot be empty." });
     }
 
     const ticket = await TicketModel.findOne({ id: req.params.id });
     if (!ticket) {
-      return res.status(404).json({ error: "Ticket niet gevonden." });
+      return res.status(404).json({ error: "Ticket not found." });
     }
 
     const isOwnerOfTicket = auth.user && String(ticket.userId) === String(auth.user.id);
     if (!auth.isAdmin && !isOwnerOfTicket) {
-      return res.status(403).json({ error: "Geen toegang tot dit ticket." });
+      return res.status(403).json({ error: "Access denied for this ticket." });
     }
 
     const senderName = auth.isAdmin
@@ -1057,14 +1072,14 @@ app.post("/api/tickets/:id/messages", async (req, res) => {
       sender: senderName,
       role: auth.isAdmin ? "admin" : "user",
       text,
-      time: new Date().toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })
+      time: new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
     });
 
     await ticket.save();
     res.json({ ticket });
   } catch (err) {
-    console.error("POST /api/tickets/:id/messages fout:", err);
-    res.status(500).json({ error: "Kon bericht niet versturen." });
+    console.error("POST /api/tickets/:id/messages error:", err);
+    res.status(500).json({ error: "Could not send message." });
   }
 });
 
@@ -1072,12 +1087,12 @@ app.patch("/api/tickets/:id/manage", async (req, res) => {
   try {
     const auth = await resolveAuth(req);
     if (!auth.isAdmin) {
-      return res.status(403).json({ error: "Alleen staff of owner mag ticketstatus aanpassen." });
+      return res.status(403).json({ error: "Only staff or ownership can update ticket status." });
     }
 
     const ticket = await TicketModel.findOne({ id: req.params.id });
     if (!ticket) {
-      return res.status(404).json({ error: "Ticket niet gevonden." });
+      return res.status(404).json({ error: "Ticket not found." });
     }
 
     if (req.body.status && ["Open", "In Progress", "Delivered"].includes(req.body.status)) {
@@ -1090,8 +1105,8 @@ app.patch("/api/tickets/:id/manage", async (req, res) => {
     await ticket.save();
     res.json({ ticket });
   } catch (err) {
-    console.error("PATCH /api/tickets/:id/manage fout:", err);
-    res.status(500).json({ error: "Kon ticket niet bijwerken." });
+    console.error("PATCH /api/tickets/:id/manage error:", err);
+    res.status(500).json({ error: "Could not update ticket." });
   }
 });
 
@@ -1099,18 +1114,18 @@ app.delete("/api/tickets/:id", async (req, res) => {
   try {
     const auth = await resolveAuth(req);
     if (!auth.isOwner) {
-      return res.status(403).json({ error: "Alleen de owner mag tickets verwijderen." });
+      return res.status(403).json({ error: "Only ownership can delete tickets." });
     }
 
     const deleted = await TicketModel.findOneAndDelete({ id: req.params.id });
     if (!deleted) {
-      return res.status(404).json({ error: "Ticket niet gevonden." });
+      return res.status(404).json({ error: "Ticket not found." });
     }
 
     res.json({ ok: true });
   } catch (err) {
-    console.error("DELETE /api/tickets/:id fout:", err);
-    res.status(500).json({ error: "Kon ticket niet verwijderen." });
+    console.error("DELETE /api/tickets/:id error:", err);
+    res.status(500).json({ error: "Could not delete ticket." });
   }
 });
 
@@ -1127,7 +1142,7 @@ app.post("/api/admin/login", async (req, res) => {
     }
 
     if (!ADMIN_PASSWORD || password !== ADMIN_PASSWORD) {
-      return res.status(401).json({ error: "Ongeldig staff-wachtwoord." });
+      return res.status(401).json({ error: "Invalid staff password." });
     }
 
     const token = crypto.randomBytes(32).toString("hex");
@@ -1142,8 +1157,8 @@ app.post("/api/admin/login", async (req, res) => {
     setSessionCookie(res, token, req);
     res.json({ token, rank: "Lead Dev" });
   } catch (err) {
-    console.error("POST /api/admin/login fout:", err);
-    res.status(500).json({ error: "Staff-login mislukt." });
+    console.error("POST /api/admin/login error:", err);
+    res.status(500).json({ error: "Staff login failed." });
   }
 });
 
@@ -1151,7 +1166,7 @@ app.get("/api/admin/users", async (req, res) => {
   try {
     const auth = await resolveAuth(req);
     if (!auth.isAdmin) {
-      return res.status(403).json({ error: "Geen toegang." });
+      return res.status(403).json({ error: "Access denied." });
     }
 
     const users = await UserModel.find({})
@@ -1170,8 +1185,8 @@ app.get("/api/admin/users", async (req, res) => {
 
     res.json({ users: normalizedUsers });
   } catch (err) {
-    console.error("GET /api/admin/users fout:", err);
-    res.status(500).json({ error: "Kon gebruikers niet laden." });
+    console.error("GET /api/admin/users error:", err);
+    res.status(500).json({ error: "Could not load users." });
   }
 });
 
@@ -1179,12 +1194,12 @@ app.post("/api/admin/maintenance", async (req, res) => {
   try {
     const auth = await resolveAuth(req);
     if (!auth.isOwner) {
-      return res.status(403).json({ error: "Alleen de owner mag maintenance mode wijzigen." });
+      return res.status(403).json({ error: "Only ownership can toggle maintenance mode." });
     }
 
     const enabled = Boolean(req.body.enabled);
     const reason = String(req.body.reason || "Scheduled system & bot hosting maintenance.").trim();
-    const updatedAt = new Date().toLocaleString("nl-NL");
+    const updatedAt = new Date().toLocaleString("en-GB");
 
     const doc = await MaintenanceModel.findOneAndUpdate(
       { key: "global" },
@@ -1200,8 +1215,8 @@ app.post("/api/admin/maintenance", async (req, res) => {
       }
     });
   } catch (err) {
-    console.error("POST /api/admin/maintenance fout:", err);
-    res.status(500).json({ error: "Kon maintenance mode niet opslaan." });
+    console.error("POST /api/admin/maintenance error:", err);
+    res.status(500).json({ error: "Could not save maintenance mode." });
   }
 });
 
@@ -1209,7 +1224,7 @@ app.post("/api/admin/users/rank", async (req, res) => {
   try {
     const auth = await resolveAuth(req);
     if (!auth.isOwner) {
-      return res.status(403).json({ error: "Alleen de owner mag rangen aanpassen." });
+      return res.status(403).json({ error: "Only ownership can assign ranks." });
     }
 
     const email = String(req.body.email || "").trim().toLowerCase();
@@ -1218,12 +1233,12 @@ app.post("/api/admin/users/rank", async (req, res) => {
     const finalRank = mappedRank === "AUTO" ? "Starter" : mappedRank;
 
     if (!VALID_RANKS.includes(finalRank)) {
-      return res.status(400).json({ error: "Ongeldige rang." });
+      return res.status(400).json({ error: "Invalid rank." });
     }
 
     const user = await UserModel.findOne({ email });
     if (!user) {
-      return res.status(404).json({ error: "Gebruiker niet gevonden." });
+      return res.status(404).json({ error: "User not found." });
     }
 
     user.rank = finalRank;
@@ -1238,8 +1253,8 @@ app.post("/api/admin/users/rank", async (req, res) => {
 
     res.json({ user: { email: user.email, rank: user.rank } });
   } catch (err) {
-    console.error("POST /api/admin/users/rank fout:", err);
-    res.status(500).json({ error: "Kon rang niet opslaan." });
+    console.error("POST /api/admin/users/rank error:", err);
+    res.status(500).json({ error: "Could not save rank." });
   }
 });
 
@@ -1247,7 +1262,7 @@ app.post("/api/admin/users/free-bot", async (req, res) => {
   try {
     const auth = await resolveAuth(req);
     if (!auth.isOwner) {
-      return res.status(403).json({ error: "Alleen de owner mag free-bot status wijzigen." });
+      return res.status(403).json({ error: "Only ownership can update free-bot status." });
     }
 
     const email = String(req.body.email || "").trim().toLowerCase();
@@ -1255,7 +1270,7 @@ app.post("/api/admin/users/free-bot", async (req, res) => {
 
     const user = await UserModel.findOne({ email });
     if (!user) {
-      return res.status(404).json({ error: "Gebruiker niet gevonden." });
+      return res.status(404).json({ error: "User not found." });
     }
 
     user.freeBotUsed = freeBotUsed;
@@ -1263,16 +1278,18 @@ app.post("/api/admin/users/free-bot", async (req, res) => {
 
     res.json({ user: { email: user.email, freeBotUsed: user.freeBotUsed } });
   } catch (err) {
-    console.error("POST /api/admin/users/free-bot fout:", err);
-    res.status(500).json({ error: "Kon free-bot status niet opslaan." });
+    console.error("POST /api/admin/users/free-bot error:", err);
+    res.status(500).json({ error: "Could not update free-bot status." });
   }
 });
 
 app.post("/api/admin/users/ban", async (req, res) => {
   try {
     const auth = await resolveAuth(req);
-    if (!auth.isAdmin) {
-      return res.status(403).json({ error: "Vanaf Junior Developer of hoger kun je gebruikers bannen." });
+    if (!hasBanPermission(auth)) {
+      return res.status(403).json({
+        error: "Junior Developer and higher ranks are required to ban or unban users."
+      });
     }
 
     const email = String(req.body.email || "").trim().toLowerCase();
@@ -1280,12 +1297,16 @@ app.post("/api/admin/users/ban", async (req, res) => {
     const reason = String(req.body.reason || "").trim();
     const durationKey = String(req.body.duration || "perm");
 
+    if (!email) {
+      return res.status(400).json({ error: "Please provide a valid email address." });
+    }
+
     const user = await UserModel.findOne({ email });
     if (!user) {
-      return res.status(404).json({ error: "Gebruiker niet gevonden." });
+      return res.status(404).json({ error: "User not found." });
     }
     if (isProtectedOwnerUser(user)) {
-      return res.status(400).json({ error: "Ownership kan niet geband worden." });
+      return res.status(400).json({ error: "Ownership accounts cannot be banned." });
     }
 
     if (banned) {
@@ -1321,11 +1342,16 @@ app.post("/api/admin/users/ban", async (req, res) => {
       user.banExpiresAt = null;
       await user.save();
 
+      const entityDeleteConditions = [];
       if (user.lastIp) {
-        await BannedEntityModel.deleteOne({ type: "ip", value: user.lastIp });
+        entityDeleteConditions.push({ type: "ip", value: user.lastIp });
       }
       if (user.discordId) {
-        await BannedEntityModel.deleteOne({ type: "discordId", value: user.discordId });
+        entityDeleteConditions.push({ type: "discordId", value: user.discordId });
+      }
+
+      if (entityDeleteConditions.length > 0) {
+        await BannedEntityModel.deleteMany({ $or: entityDeleteConditions });
       }
     }
 
@@ -1341,8 +1367,8 @@ app.post("/api/admin/users/ban", async (req, res) => {
       }
     });
   } catch (err) {
-    console.error("POST /api/admin/users/ban fout:", err);
-    res.status(500).json({ error: "Kon ban-status niet bijwerken." });
+    console.error("POST /api/admin/users/ban error:", err);
+    res.status(500).json({ error: "Could not update ban status." });
   }
 });
 
@@ -1350,7 +1376,7 @@ app.get("/api/admin/backup", async (req, res) => {
   try {
     const auth = await resolveAuth(req);
     if (!auth.isOwner) {
-      return res.status(403).json({ error: "Alleen de owner mag een backup exporteren." });
+      return res.status(403).json({ error: "Only ownership can export backups." });
     }
 
     const [users, tickets, maintenance, bannedEntities] = await Promise.all([
@@ -1362,8 +1388,8 @@ app.get("/api/admin/backup", async (req, res) => {
 
     res.json({ exportedAt: new Date().toISOString(), maintenance, bannedEntities, users, tickets });
   } catch (err) {
-    console.error("GET /api/admin/backup fout:", err);
-    res.status(500).json({ error: "Backup mislukt." });
+    console.error("GET /api/admin/backup error:", err);
+    res.status(500).json({ error: "Backup export failed." });
   }
 });
 
@@ -1371,7 +1397,7 @@ app.post("/api/admin/reset-data", async (req, res) => {
   try {
     const auth = await resolveAuth(req);
     if (!auth.isOwner) {
-      return res.status(403).json({ error: "Alleen de owner mag data resetten." });
+      return res.status(403).json({ error: "Only ownership can reset platform data." });
     }
 
     await TicketModel.deleteMany({});
@@ -1384,8 +1410,8 @@ app.post("/api/admin/reset-data", async (req, res) => {
 
     res.json({ ok: true });
   } catch (err) {
-    console.error("POST /api/admin/reset-data fout:", err);
-    res.status(500).json({ error: "Reset mislukt." });
+    console.error("POST /api/admin/reset-data error:", err);
+    res.status(500).json({ error: "Data reset failed." });
   }
 });
 
@@ -1394,19 +1420,19 @@ app.post("/api/admin/reset-data", async (req, res) => {
 // ==========================================
 async function start() {
   if (!MONGODB_URI) {
-    console.error("MONGODB_URI ontbreekt in environment variabelen.");
+    console.error("MONGODB_URI is missing in environment variables.");
     process.exit(1);
   }
 
   await mongoose.connect(MONGODB_URI);
-  console.log("Verbonden met MongoDB.");
+  console.log("Connected to MongoDB.");
 
   app.listen(PORT, () => {
-    console.log(`BotForge Studio draait op poort ${PORT}`);
+    console.log(`BotForge Studio running on port ${PORT}`);
   });
 }
 
 start().catch((err) => {
-  console.error("Opstartfout:", err);
+  console.error("Startup error:", err);
   process.exit(1);
 });
