@@ -33,6 +33,8 @@ const DISCORD_REDIRECT_URI =
   process.env.DISCORD_REDIRECT_URI ||
   "https://botforge-studio.onrender.com/api/auth/discord/callback";
 
+const FOUR_HOURS_MS = 4 * 60 * 60 * 1000;
+
 const VALID_RANKS = [
   "Starter",
   "Builder",
@@ -127,6 +129,8 @@ const messageSchema = new mongoose.Schema(
 
 const ticketSchema = new mongoose.Schema({
   id: { type: String, required: true, unique: true },
+  ticketKind: { type: String, enum: ["bot", "staff"], default: "bot" },
+  staffRole: { type: String, default: "" },
   userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
   userName: { type: String, required: true },
   userEmail: { type: String, required: true },
@@ -148,6 +152,7 @@ const maintenanceSchema = new mongoose.Schema({
   key: { type: String, default: "global", unique: true },
   enabled: { type: Boolean, default: false },
   reason: { type: String, default: "Scheduled system & bot hosting maintenance." },
+  ticketsOpensAt: { type: Date, default: () => new Date(Date.now() + FOUR_HOURS_MS) },
   updatedAt: { type: String, default: "" }
 });
 
@@ -385,13 +390,24 @@ async function getMaintenanceState() {
       key: "global",
       enabled: false,
       reason: "Scheduled system & bot hosting maintenance.",
+      ticketsOpensAt: new Date(Date.now() + FOUR_HOURS_MS),
       updatedAt: ""
     });
+  } else if (!doc.ticketsOpensAt) {
+    doc.ticketsOpensAt = new Date(Date.now() + FOUR_HOURS_MS);
+    await doc.save();
   }
+
+  const opensAtDate = new Date(doc.ticketsOpensAt);
+  const remainingMs = Math.max(0, opensAtDate.getTime() - Date.now());
+
   return {
     enabled: Boolean(doc.enabled),
     reason: doc.reason || "Scheduled system & bot hosting maintenance.",
-    updatedAt: doc.updatedAt || ""
+    updatedAt: doc.updatedAt || "",
+    ticketsOpensAt: opensAtDate.toISOString(),
+    ticketsOpen: remainingMs <= 0,
+    remainingMs
   };
 }
 
@@ -402,11 +418,12 @@ async function ensureOwnerUser(requestedEmail = "", clientIp = "") {
     : OWNER_EMAILS[0] || "owner@botforge.local";
 
   const localPart = targetEmail.split("@")[0] || "Owner";
-  const defaultName = localPart
-    .split(/[._-]+/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ") || "Owner";
+  const defaultName =
+    localPart
+      .split(/[._-]+/)
+      .filter(Boolean)
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(" ") || "Owner";
 
   let user = await UserModel.findOne({ email: targetEmail });
   if (!user) {
@@ -981,7 +998,7 @@ app.get("/api/auth/discord/callback", async (req, res) => {
 });
 
 // ==========================================
-// PROFILE & TICKETS
+// PROFILE & TICKETS (BOT + STAFF)
 // ==========================================
 app.put("/api/profile", async (req, res) => {
   try {
@@ -1050,17 +1067,36 @@ app.post("/api/tickets", async (req, res) => {
     if (!auth.user) {
       return res.status(401).json({ error: "Please log in to open a ticket." });
     }
+    if (!auth.maintenance.ticketsOpen && !auth.isOwner) {
+      return res.status(423).json({
+        error: "Tickets are currently locked until the 4-hour countdown finishes."
+      });
+    }
     if (auth.maintenance.enabled && !auth.isOwner) {
       return res.status(503).json({ error: "New tickets are paused during maintenance mode." });
     }
 
-    const botType = String(req.body.botType || "Custom Bot").trim();
+    const ticketKind = req.body.ticketKind === "staff" ? "staff" : "bot";
+    const staffRole = ticketKind === "staff"
+      ? (String(req.body.staffRole || "Support") === "Developer" ? "Developer" : "Support")
+      : "";
+
+    const botType = ticketKind === "staff"
+      ? (staffRole === "Developer"
+          ? "Staff Application — Developer (Junior / Senior / Lead Dev)"
+          : "Staff Application — Support")
+      : String(req.body.botType || "Custom Bot").trim();
+
     const priority = req.body.priority === "High" ? "High" : "Normal";
     const serverName = String(req.body.serverName || "").trim();
     const description = String(req.body.description || "").trim();
 
     if (!description) {
-      return res.status(400).json({ error: "Please describe what your bot should do." });
+      return res.status(400).json({
+        error: ticketKind === "staff"
+          ? "Please share your experience and availability for the staff role."
+          : "Please describe what your bot should do."
+      });
     }
 
     const dbUser = await UserModel.findById(auth.user.id);
@@ -1068,12 +1104,21 @@ app.post("/api/tickets", async (req, res) => {
       return res.status(403).json({ error: "Account unavailable." });
     }
 
-    const isFree = !dbUser.freeBotUsed;
-    const price = isFree ? "$0.00" : "$1.00";
-    const ticketId = `TCK-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+    let isFree = false;
+    let price = "$0.00";
+    const ticketId = ticketKind === "staff"
+      ? `STF-${crypto.randomBytes(3).toString("hex").toUpperCase()}`
+      : `TCK-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+
+    if (ticketKind === "bot") {
+      isFree = !dbUser.freeBotUsed;
+      price = isFree ? "$0.00" : "$1.00";
+    }
 
     const ticket = await TicketModel.create({
       id: ticketId,
+      ticketKind,
+      staffRole,
       userId: dbUser._id,
       userName: dbUser.name,
       userEmail: dbUser.email,
@@ -1097,11 +1142,13 @@ app.post("/api/tickets", async (req, res) => {
       ]
     });
 
-    dbUser.botsOrdered = (dbUser.botsOrdered || 0) + 1;
-    if (isFree) {
-      dbUser.freeBotUsed = true;
+    if (ticketKind === "bot") {
+      dbUser.botsOrdered = (dbUser.botsOrdered || 0) + 1;
+      if (isFree) {
+        dbUser.freeBotUsed = true;
+      }
+      await dbUser.save();
     }
-    await dbUser.save();
 
     res.status(201).json({ ticket });
   } catch (err) {
@@ -1298,21 +1345,41 @@ app.post("/api/admin/maintenance", async (req, res) => {
       });
     }
 
-    const enabled = Boolean(req.body.enabled);
-    const reason = String(req.body.reason || "Scheduled system & bot hosting maintenance.").trim();
+    const currentDoc = await MaintenanceModel.findOne({ key: "global" });
+    const enabled = req.body.enabled !== undefined ? Boolean(req.body.enabled) : Boolean(currentDoc?.enabled);
+    const reason =
+      req.body.reason !== undefined
+        ? String(req.body.reason || "Scheduled system & bot hosting maintenance.").trim()
+        : (currentDoc?.reason || "Scheduled system & bot hosting maintenance.");
+
+    let ticketsOpensAt = currentDoc?.ticketsOpensAt
+      ? new Date(currentDoc.ticketsOpensAt)
+      : new Date(Date.now() + FOUR_HOURS_MS);
+
+    if (req.body.resetCountdown4h === true) {
+      ticketsOpensAt = new Date(Date.now() + FOUR_HOURS_MS);
+    } else if (req.body.openTicketsNow === true) {
+      ticketsOpensAt = new Date(Date.now() - 1000);
+    }
+
     const updatedAt = new Date().toLocaleString("en-GB");
 
     const doc = await MaintenanceModel.findOneAndUpdate(
       { key: "global" },
-      { enabled, reason, updatedAt },
+      { enabled, reason, ticketsOpensAt, updatedAt },
       { new: true, upsert: true }
     );
+
+    const remainingMs = Math.max(0, new Date(doc.ticketsOpensAt).getTime() - Date.now());
 
     res.json({
       maintenance: {
         enabled: doc.enabled,
         reason: doc.reason,
-        updatedAt: doc.updatedAt
+        updatedAt: doc.updatedAt,
+        ticketsOpensAt: new Date(doc.ticketsOpensAt).toISOString(),
+        ticketsOpen: remainingMs <= 0,
+        remainingMs
       }
     });
   } catch (err) {
