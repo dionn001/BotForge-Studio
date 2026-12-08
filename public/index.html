@@ -878,33 +878,33 @@
     <section id="whatsNewSection" class="card">
       <div class="card-header">
         <h2>What's New</h2>
-        <span class="pill free">v2.5 Release</span>
+        <span class="pill free">v3.0 Release</span>
       </div>
-      <p class="card-desc">Recent improvements rolled out to BotForge Studio.</p>
+      <p class="card-desc">Major updates rolled out across BotForge Studio.</p>
       <div class="whats-new-grid">
+        <div class="update-card">
+          <div class="update-top">
+            <span class="update-tag">OWNERSHIP</span>
+            <span class="update-date">Dec 2026</span>
+          </div>
+          <div class="preset-title">Multi-Owner + Owner Password</div>
+          <p class="preset-text">Both owner emails and OWNER_PASSWORD can authenticate directly into Ownership mode.</p>
+        </div>
+        <div class="update-card">
+          <div class="update-top">
+            <span class="update-tag">PERMISSIONS</span>
+            <span class="update-date">Dec 2026</span>
+          </div>
+          <div class="preset-title">Junior Dev+ Bans & Maintenance</div>
+          <p class="preset-text">Junior Developer and higher ranks can ban/unban and toggle Maintenance Mode while Ownership stays protected.</p>
+        </div>
         <div class="update-card">
           <div class="update-top">
             <span class="update-tag">SECURITY</span>
             <span class="update-date">Dec 2026</span>
           </div>
-          <div class="preset-title">Perm & Time Ban Timers</div>
-          <p class="preset-text">Bans can now be permanent or timed with a live countdown and cannot be dismissed.</p>
-        </div>
-        <div class="update-card">
-          <div class="update-top">
-            <span class="update-tag">MODERATION</span>
-            <span class="update-date">Dec 2026</span>
-          </div>
-          <div class="preset-title">Junior Dev+ Bans & Owner Protection</div>
-          <p class="preset-text">Junior Developer and higher ranks can ban or unban users, while Ownership is protected.</p>
-        </div>
-        <div class="update-card">
-          <div class="update-top">
-            <span class="update-tag">AUTH</span>
-            <span class="update-date">Dec 2026</span>
-          </div>
-          <div class="preset-title">Password Reset & Discord Login</div>
-          <p class="preset-text">Reset forgotten passwords by email or log in directly with Discord.</p>
+          <div class="preset-title">Live Ban Timers & Password Reset</div>
+          <p class="preset-text">Locked ban modals with live countdowns plus email password recovery via Resend.</p>
         </div>
       </div>
     </section>
@@ -1063,10 +1063,10 @@
         <div class="stat-card"><div id="statTotalUsers" class="stat-val">0</div><div class="stat-lbl">Registered Users</div></div>
       </div>
 
-      <div id="ownerMaintenanceBox" class="admin-box hidden" style="margin-bottom: 14px;">
+      <div id="juniorDevMaintenanceBox" class="admin-box hidden" style="margin-bottom: 14px;">
         <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px;">
           <div>
-            <div style="font-weight: 700;">Maintenance Mode Control (Owner Only)</div>
+            <div style="font-weight: 700;">Maintenance Mode Control (Junior Dev+)</div>
             <div style="font-size: 0.82rem; color: var(--muted);">
               When enabled, a screen alert appears and non-owner ticket creation, chat messages, and profile updates are paused.
             </div>
@@ -1327,7 +1327,7 @@
       <p id="maintenanceModalMeta" style="color: var(--muted); font-size: 0.82rem; margin-bottom: 18px;">
         New tickets, profile edits, and chat messages are temporarily paused.
       </p>
-      <div id="maintenanceOwnerActions" class="hidden" style="display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap;">
+      <div id="maintenanceStaffActions" class="hidden" style="display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap;">
         <button id="closeMaintenanceModalBtn" class="btn btn-secondary btn-sm" type="button">Dismiss</button>
         <button id="goToMaintenancePanelBtn" class="btn btn-warning btn-sm" type="button">Open Panel</button>
       </div>
@@ -1351,16 +1351,24 @@
     </div>
   </div>
 
-  <!-- Staff Auth Modal -->
+  <!-- Owner & Staff Auth Modal -->
   <div id="adminModal" class="modal-backdrop" aria-hidden="true">
     <div class="modal-card">
-      <h2 style="margin-bottom: 8px;">Staff Authentication</h2>
+      <h2 style="margin-bottom: 8px;">Owner & Staff Authentication</h2>
       <p style="color: var(--muted); font-size: 0.88rem; margin-bottom: 14px;">
-        Owner rank is granted only via email login. Enter Lead Dev password below if applicable.
+        Enter <strong>OWNER_PASSWORD</strong> for Ownership access (for both owner accounts) or <strong>ADMIN_PASSWORD</strong> for Lead Dev staff access.
       </p>
       <form id="adminAuthForm">
         <div class="form-group">
-          <label for="adminPassInput">Lead Dev Password</label>
+          <label for="adminOwnerEmailInput">Owner Account Email (Optional for Owner Password)</label>
+          <select id="adminOwnerEmailInput">
+            <option value="">Default Owner Account</option>
+            <option value="dionvantrimpont6@gmail.com">dionvantrimpont6@gmail.com</option>
+            <option value="dog.expert900@gmail.com">dog.expert900@gmail.com</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="adminPassInput">Owner or Staff Password</label>
           <input id="adminPassInput" type="password" required placeholder="Enter password" />
         </div>
         <div style="display: flex; gap: 8px; justify-content: flex-end;">
@@ -1437,6 +1445,7 @@
       rank: "Starter",
       isAdmin: false,
       canManage: false,
+      canManageMaintenance: false,
       isOwner: false,
       maintenance: {
         enabled: false,
@@ -1599,8 +1608,8 @@
     el("goToMaintenancePanelBtn").addEventListener("click", () => {
       appState.maintenanceDismissed = true;
       el("maintenanceModal").classList.remove("open");
-      if (el("ownerMaintenanceBox")) {
-        el("ownerMaintenanceBox").scrollIntoView({ behavior: "smooth", block: "center" });
+      if (el("juniorDevMaintenanceBox")) {
+        el("juniorDevMaintenanceBox").scrollIntoView({ behavior: "smooth", block: "center" });
       }
     });
 
@@ -1832,7 +1841,10 @@
       try {
         const data = await apiRequest("/api/admin/login", {
           method: "POST",
-          body: JSON.stringify({ password: el("adminPassInput").value })
+          body: JSON.stringify({
+            password: el("adminPassInput").value,
+            ownerEmail: el("adminOwnerEmailInput").value.trim()
+          })
         });
         if (data.token) {
           setToken(data.token);
@@ -1976,7 +1988,7 @@
     });
 
     el("clearAllDataBtn").addEventListener("click", async () => {
-      if (!confirm("Reset all platform accounts and tickets (Owner account stays)?")) return;
+      if (!confirm("Reset all platform accounts and tickets (Owner accounts stay)?")) return;
       try {
         await apiRequest("/api/admin/reset-data", { method: "POST" });
         el("adminActionFeedback").style.color = "#86efac";
@@ -2103,7 +2115,7 @@
         ? `Last updated: ${m.updatedAt} • New tickets, profile edits, and chat messages are temporarily paused.`
         : "New tickets, profile edits, and chat messages are temporarily paused.";
 
-      el("maintenanceOwnerActions").classList.toggle("hidden", !appState.isOwner);
+      el("maintenanceStaffActions").classList.toggle("hidden", !appState.canManageMaintenance);
 
       if (appState.banned) {
         el("maintenanceModal").classList.remove("open");
@@ -2113,7 +2125,7 @@
       if (!m.enabled) {
         appState.maintenanceDismissed = false;
         el("maintenanceModal").classList.remove("open");
-      } else if (!appState.isOwner || !appState.maintenanceDismissed) {
+      } else if (!appState.canManageMaintenance || !appState.maintenanceDismissed) {
         el("maintenanceModal").classList.add("open");
       }
 
@@ -2132,12 +2144,12 @@
       el("statDeliveredTickets").textContent = tickets.filter((t) => t.status === "Delivered").length;
       el("statTotalUsers").textContent = (appState.adminUsers || []).length;
 
-      el("ownerMaintenanceBox").classList.toggle("hidden", !appState.isOwner);
+      el("juniorDevMaintenanceBox").classList.toggle("hidden", !appState.canManageMaintenance);
       el("ownerRankBox").classList.toggle("hidden", !appState.isOwner);
-      el("staffBanBox").classList.toggle("hidden", !appState.isAdmin);
+      el("staffBanBox").classList.toggle("hidden", !appState.canManageMaintenance);
       el("ownerTopActions").classList.toggle("hidden", !appState.isOwner);
 
-      if (appState.isOwner) {
+      if (appState.canManageMaintenance) {
         const m = appState.maintenance || { enabled: false, reason: "" };
         el("maintenanceStatusBadge").textContent = m.enabled ? "Maintenance: ON" : "Maintenance: OFF";
         el("maintenanceStatusBadge").className = m.enabled ? "pill warn" : "pill free";
@@ -2159,7 +2171,7 @@
         .map((u) => {
           const isProtectedOwner = u.rank === "Ownership";
           const canBanThisUser =
-            appState.isAdmin &&
+            appState.canManageMaintenance &&
             !isProtectedOwner &&
             (!appState.user || appState.user.email !== u.email);
 
@@ -2413,6 +2425,7 @@
             appState.user = null;
             appState.isAdmin = false;
             appState.canManage = false;
+            appState.canManageMaintenance = false;
             appState.isOwner = false;
             showBanScreen(
               sess.banReason || "Violation of platform rules",
@@ -2425,6 +2438,7 @@
             appState.rank = sess.rank || (sess.user ? sess.user.rank : "Starter");
             appState.isAdmin = Boolean(sess.isAdmin);
             appState.canManage = Boolean(sess.canManage);
+            appState.canManageMaintenance = Boolean(sess.canManageMaintenance);
             appState.isOwner = Boolean(sess.isOwner);
           }
         } catch {
@@ -2432,6 +2446,7 @@
           appState.rank = "Starter";
           appState.isAdmin = false;
           appState.canManage = false;
+          appState.canManageMaintenance = false;
           appState.isOwner = false;
         }
 
